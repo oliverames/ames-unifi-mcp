@@ -5,9 +5,7 @@ Thanks for helping improve the UniFi MCP server.
 ## Before you start
 
 - Use Go 1.26.10 for project checks and Node.js 22 or newer.
-- Open an issue before making a large API or architecture change.
-- Read `docs/api-research.md` before adding a tool. Update that file when an endpoint, version requirement, or controller behavior changes.
-- Keep mutating tools behind the existing confirmation gate.
+- `docs/api-research.md` is the endpoint reference. Update it when an endpoint, version requirement, or controller behavior changes.
 
 ## Local checks
 
@@ -26,7 +24,7 @@ node --check bin/ames-unifi-mcp scripts/build-mcpb.mjs mcpb/server/launch.js
 make build-all
 ```
 
-Live controller checks are opt-in because they require real network access. Follow [the integration testing guide](docs/INTEGRATION_TESTING.md), begin with a dedicated test site and the `read-only` permission profile, and never commit controller credentials or captured responses.
+Live controller checks are opt-in because they require real network access. Follow [the integration testing guide](docs/INTEGRATION_TESTING.md) and begin with a dedicated test site and the `read-only` permission profile.
 
 ## Pull requests
 

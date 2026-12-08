@@ -11,7 +11,7 @@ The tag, npm package, MCPB bundle, native binaries, checksums, and SBOM must des
 5. Confirm the current tree and full history pass secret scanning.
 6. Commit and push the verified release preparation.
 
-The GitHub repository needs an Actions secret named `NPM_TOKEN`. Store the token in the project credential system and send it to GitHub without writing it to the repository or a shell history file.
+The GitHub repository needs an Actions secret named `NPM_TOKEN`.
 
 ## Publish
 

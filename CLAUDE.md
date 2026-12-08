@@ -1,6 +1,6 @@
 # ames-unifi-mcp
 
-Go-based MCP server for UniFi Network controller management. 310 tools across 16 categories, lazy mode by default. Distributed via npm (`ames-unifi-mcp`), installed by `npx`. Published with `npm publish` from repo root (requires `package.json` version bump).
+Go-based MCP server for UniFi Network controller management. 310 tools across 16 categories, lazy mode by default. Distributed via npm (`ames-unifi-mcp`), installed by `npx`.
 
 ## Commands
 
@@ -13,7 +13,7 @@ Go-based MCP server for UniFi Network controller management. 310 tools across 16
 | Clean | `make clean` |
 | Docker | `make docker` (multi-arch buildx) |
 | Research | `make research` (print API research sources before adding tools) |
-| Release | `make build-all && npm version patch && npm publish` (bump version, cross-compile, publish) |
+| Release | Push a `v<version>` tag (see `docs/RELEASING.md`) |
 
 ## Source Structure
 
@@ -52,17 +52,13 @@ internal/
 
 Default mode exposes 3 meta-tools (`tool_index`, `tool_execute`, `tool_batch`) instead of all 310. Implementation in `internal/tools/metatools.go`. The registry in `registry.go` handles both modes — `UNIFI_TOOL_MODE=eager` registers all tools directly. Categories: `devices`, `clients`, `networks`, `wlan`, `firewall`, `stats`, `events`, `system`, `hotspot`, `poe`, `dpi`, `backup`, `settings`, `routing`, `vpn`, `qos`.
 
-## Safety: Confirm Gate
+## Confirm Gate
 
-All mutating tools require `"confirm": true` in the input. Without it, you get a **dry-run preview** showing what would happen. Always:
+All mutating tools require `"confirm": true` in the input. Without it, the tool returns a dry-run preview of what would happen.
 
-1. First call without confirm to see the preview
-2. Explain the preview to the user
-3. Call again with `"confirm": true` only after user approval
+## Permission Profiles
 
-## Permission Awareness
-
-Check which permission profile is active before attempting mutations. The profile determines what's available:
+The active profile determines what's available:
 
 - **read-only**: Only read operations
 - **standard**: Reads + safe mutations (WLAN, client management, network config). No PoE, system restarts, backup triggers, or firewall deletes.
@@ -84,11 +80,11 @@ If a tool isn't in the index, the controller may be too old.
 
 ## MAC Address Format
 
-Always use lowercase MACs (e.g., `aa:bb:cc:dd:ee:ff`). The controller expects this format.
+The controller expects lowercase MACs (e.g., `aa:bb:cc:dd:ee:ff`).
 
 ## Adding New Tools
 
-Before implementing a new tool, check `docs/api-research.md` and update it with findings from:
+`docs/api-research.md` is the endpoint reference. Update it with findings from:
 - https://developer.ui.com/
 - https://ubntwiki.com/products/software/unifi-controller/api
 - https://beez.ly/unifi-apis/
@@ -102,6 +98,6 @@ Some tools use undocumented endpoints (marked in their descriptions). These work
 ## Gotchas
 
 - **Self-signed certs**: Most UniFi controllers use self-signed TLS. Set `UNIFI_VERIFY_SSL=false` or requests will fail silently.
-- **Session re-login thundering herd**: The client uses single-flight re-login to prevent parallel batch operations from all hitting the login endpoint simultaneously. If you see auth errors during batch calls, this is already handled — don't add extra retry logic.
+- **Session re-login thundering herd**: The client uses single-flight re-login to prevent parallel batch operations from all hitting the login endpoint simultaneously.
 - **API key vs session auth scope**: API key auth works with Legacy + Integration API. But some v2 API endpoints only accept session cookies — if a v2 tool fails with an API key, try username/password auth.
-- **tool_batch parallelism**: `tool_batch` executes tools concurrently. Don't batch operations that depend on each other's results (e.g., create network → assign device to that network).
+- **tool_batch parallelism**: `tool_batch` executes tools concurrently, so operations that depend on each other's results (e.g., create network → assign device to that network) need separate calls.

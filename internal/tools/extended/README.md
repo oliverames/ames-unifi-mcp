@@ -1,12 +1,12 @@
 # Adding New Tools
 
-This directory is the extension layer for `ames-unifi-mcp`. Adding a new tool should be trivial.
+This directory is the extension layer for `ames-unifi-mcp`.
 
 ## Steps
 
 ### 1. Document the endpoint first
 
-Update `docs/api-research.md` with the endpoint path, HTTP method, payload shape, source, and confidence level. This is a hard requirement — no tool without documentation.
+Update `docs/api-research.md` with the endpoint path, HTTP method, payload shape, source, and confidence level.
 
 ### 2. Create a new `.go` file
 

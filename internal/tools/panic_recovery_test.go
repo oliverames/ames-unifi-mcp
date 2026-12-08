@@ -16,8 +16,6 @@ func (p *panicTool) Execute(context.Context, json.RawMessage) (json.RawMessage, 
 	panic("boom")
 }
 
-// A panicking tool inside tool_batch runs in its own goroutine, where an
-// unrecovered panic would kill the whole server.
 func TestBatchRecoversToolPanic(t *testing.T) {
 	r := NewRegistry(permissions.NewChecker(config.PermAdmin), version.Info{Raw: "10.0.0", Major: 10})
 	if err := r.Register(&panicTool{mockTool{name: "panics"}}); err != nil {

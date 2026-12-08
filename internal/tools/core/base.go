@@ -10,10 +10,8 @@ import (
 	"github.com/oliverames/ames-unifi-mcp/internal/permissions"
 )
 
-// HandlerFunc is a function that executes a tool.
 type HandlerFunc func(ctx context.Context, input json.RawMessage) (json.RawMessage, error)
 
-// BaseTool provides common fields and methods for tool implementations.
 type BaseTool struct {
 	ToolName     string
 	ToolDesc     string
@@ -48,12 +46,10 @@ func (b *BaseTool) Execute(ctx context.Context, input json.RawMessage) (json.Raw
 	return b.Handler(ctx, input)
 }
 
-// noInputSchema returns a schema with no required parameters.
 func noInputSchema() json.RawMessage {
 	return json.RawMessage(`{"type":"object","properties":{}}`)
 }
 
-// macSchema returns a schema requiring a MAC address parameter.
 func macSchema() json.RawMessage {
 	return json.RawMessage(`{
 		"type": "object",
@@ -67,7 +63,6 @@ func macSchema() json.RawMessage {
 	}`)
 }
 
-// idSchema returns a schema requiring an _id parameter.
 func idSchema() json.RawMessage {
 	return json.RawMessage(`{
 		"type": "object",
@@ -81,11 +76,8 @@ func idSchema() json.RawMessage {
 	}`)
 }
 
-// NoInputSchema is the exported version for use in extended/ package.
 func NoInputSchema() json.RawMessage { return noInputSchema() }
 
-// MacSchema is the exported version for use in extended/ package.
 func MacSchema() json.RawMessage { return macSchema() }
 
-// IDSchema is the exported version for use in extended/ package.
 func IDSchema() json.RawMessage { return idSchema() }

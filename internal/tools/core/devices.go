@@ -9,7 +9,6 @@ import (
 	"github.com/oliverames/ames-unifi-mcp/internal/permissions"
 )
 
-// BuildDeviceTools returns all device tools.
 func BuildDeviceTools(c *client.Client) []*BaseTool {
 	sp := func() string { return fmt.Sprintf("api/s/%s", c.Site()) }
 
@@ -142,7 +141,6 @@ func BuildDeviceTools(c *client.Client) []*BaseTool {
 				return c.Do(ctx, "POST", sp()+"/cmd/devmgr", map[string]interface{}{"cmd": "force-provision", "mac": p.Mac})
 			},
 		},
-		// --- Integration API tools (9.0+) ---
 		{
 			ToolName: "device_list_v2", ToolDesc: "List all adopted devices (Integration API, structured response)",
 			ToolCategory: permissions.CatDevices, ToolAction: permissions.ActionRead, MinVer: "9.0.0",
@@ -292,7 +290,6 @@ func BuildDeviceTools(c *client.Client) []*BaseTool {
 				return c.DoIntegrationSite(ctx, "POST", fmt.Sprintf("/devices/%s/interfaces/ports/%d/actions", p.DeviceID, p.PortIdx), p.Config)
 			},
 		},
-		// --- Legacy API tools ---
 		{
 			ToolName: "device_update", ToolDesc: "Update device settings (name, radio, port overrides, etc.)",
 			ToolCategory: permissions.CatDevices, ToolAction: permissions.ActionUpdate, Mutating: true,

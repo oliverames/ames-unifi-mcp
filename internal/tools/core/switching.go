@@ -15,7 +15,6 @@ func BuildSwitchingTools(c *client.Client) []*BaseTool {
 	configSchema := json.RawMessage(`{"type":"object","properties":{"config":{"type":"object","description":"Configuration object"}},"required":["config"]}`)
 
 	return []*BaseTool{
-		// --- Switch stacks ---
 		{
 			ToolName: "switching_stack_list", ToolDesc: "List switch stacks (Network 10.0+)",
 			ToolCategory: permissions.CatDevices, ToolAction: permissions.ActionRead, MinVer: "10.0.0",
@@ -81,7 +80,6 @@ func BuildSwitchingTools(c *client.Client) []*BaseTool {
 				return c.DoIntegrationSite(ctx, "DELETE", fmt.Sprintf("/switching/switch-stacks/%s", p.ID), nil)
 			},
 		},
-		// --- LAGs ---
 		{
 			ToolName: "switching_lag_list", ToolDesc: "List LAGs (Link Aggregation Groups) (Network 10.0+)",
 			ToolCategory: permissions.CatDevices, ToolAction: permissions.ActionRead, MinVer: "10.0.0",
@@ -147,7 +145,6 @@ func BuildSwitchingTools(c *client.Client) []*BaseTool {
 				return c.DoIntegrationSite(ctx, "DELETE", fmt.Sprintf("/switching/lags/%s", p.ID), nil)
 			},
 		},
-		// --- MC-LAGs ---
 		{
 			ToolName: "switching_mclag_list", ToolDesc: "List MC-LAG domains (Network 10.0+)",
 			ToolCategory: permissions.CatDevices, ToolAction: permissions.ActionRead, MinVer: "10.0.0",

@@ -20,7 +20,6 @@ func BuildWANTools(c *client.Client) []*BaseTool {
 				return c.DoIntegrationSite(ctx, "GET", "/wans", nil)
 			},
 		},
-		// --- VPN server CRUD (Integration API 10.1+) ---
 		{
 			ToolName: "vpn_server_list", ToolDesc: "List VPN server configurations (Integration API, Network 9.0+)",
 			ToolCategory: permissions.CatVPN, ToolAction: permissions.ActionRead, MinVer: "9.0.0",
@@ -88,7 +87,6 @@ func BuildWANTools(c *client.Client) []*BaseTool {
 				return c.DoIntegrationSite(ctx, "DELETE", fmt.Sprintf("/vpn/servers/%s", p.ID), nil)
 			},
 		},
-		// --- Site-to-site VPN tunnel CRUD ---
 		{
 			ToolName: "vpn_tunnel_list", ToolDesc: "List site-to-site VPN tunnels (Network 9.0+)",
 			ToolCategory: permissions.CatVPN, ToolAction: permissions.ActionRead, MinVer: "9.0.0",

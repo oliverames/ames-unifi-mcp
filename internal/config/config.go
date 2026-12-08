@@ -43,15 +43,9 @@ type Config struct {
 	ToolMode          ToolMode
 	PermissionProfile PermissionProfile
 	LogLevel          string
-	// NeedsAuth is set when Load() finds no usable credentials. The server
-	// still starts and registers tools, but each tool short-circuits with
-	// an "authentication required" error. This lets the plugin appear
-	// "installed but inactive" instead of erroring on startup.
-	NeedsAuth bool
+	NeedsAuth         bool
 }
 
-// AuthHint returns a user-facing message explaining how to configure credentials.
-// Returned by tool handlers when NeedsAuth is true.
 func (c *Config) AuthHint() string {
 	return "UniFi Controller credentials not configured. Either set " +
 		"UNIFI_HOST and UNIFI_API_KEY (or UNIFI_USERNAME+UNIFI_PASSWORD) in " +
@@ -67,13 +61,11 @@ func (c *Config) AuthMethod() AuthMethod {
 	return AuthUserPass
 }
 
-// BaseURL returns the host with /proxy/network prefix for UniFi OS.
 func (c *Config) BaseURL() string {
 	host := strings.TrimRight(c.Host, "/")
 	return host + "/proxy/network"
 }
 
-// CloudBaseURL returns the cloud API base URL.
 func (c *Config) CloudBaseURL() string {
 	return "https://api.ui.com"
 }
@@ -105,9 +97,6 @@ func Load() (*Config, error) {
 		cfg.PermissionProfile = PermStandard
 	}
 
-	// Soft-fail: if credentials are missing, mark as NeedsAuth and let the
-	// server start anyway. Tool handlers check this flag and return a
-	// structured "configure me" error instead of running.
 	if cfg.Host == "" || (cfg.APIKey == "" && (cfg.Username == "" || cfg.Password == "")) {
 		cfg.NeedsAuth = true
 	}
@@ -135,8 +124,6 @@ func envOrOP(valueKey, referenceKey string) string {
 	return opRead(reference)
 }
 
-// opRead attempts to read a secret from 1Password CLI.
-// Returns empty string if op is unavailable or the item doesn't exist.
 func opRead(ref string) string {
 	cmd := exec.Command("op", "read", ref)
 	out, err := cmd.Output()

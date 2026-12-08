@@ -132,7 +132,6 @@ func TestReloginRevalidatesRequestHost(t *testing.T) {
 			c := &Client{cfg: &config.Config{Host: "https://controller.example", Username: "test", Password: "test"}}
 			c.httpClient = &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
 				if r.URL.Path == "/api/auth/login" {
-					// Simulate an allowed-origin change while the session is refreshed.
 					c.cfg.Host = "https://replacement.example"
 					return response(200, `{}`), nil
 				}

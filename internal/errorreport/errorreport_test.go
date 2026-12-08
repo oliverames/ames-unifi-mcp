@@ -12,7 +12,6 @@ import (
 	"github.com/getsentry/sentry-go"
 )
 
-// Private network values that must never appear in an outgoing event.
 var secrets = []string{
 	"Living Room AP", "aa:bb:cc:dd:ee:ff", "192.168.1.42", "HomeNet-5G", "olivers-macbook",
 	"/Users/oliverames",

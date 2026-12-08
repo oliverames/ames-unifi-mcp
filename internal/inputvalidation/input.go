@@ -1,4 +1,3 @@
-// Package inputvalidation enforces tool schemas before controller dispatch.
 package inputvalidation
 
 import (
@@ -16,8 +15,6 @@ var macAddress = regexp.MustCompile(`^[0-9a-f]{2}(:[0-9a-f]{2}){5}$`)
 
 var safeIdentifier = regexp.MustCompile(`^[A-Za-z0-9_.:-]+$`)
 
-// Validate checks the declared schema and controller identifiers. It deliberately
-// accepts opaque legacy IDs as well as ObjectIds and UUIDs, but never path syntax.
 func Validate(schema, input json.RawMessage) error {
 	var params map[string]any
 	if err := json.Unmarshal(input, &params); err != nil {
@@ -68,13 +65,11 @@ func Validate(schema, input json.RawMessage) error {
 		s, stringValue := value.(string)
 		if !stringValue {
 			continue
-		} // The declared schema already rejected wrong types.
+		}
 		if s == "" && !required[key] {
 			continue
-		} // Optional empty filters mean no filter.
+		}
 
-		// Only top-level routing identifiers are checked. Arbitrary config payloads
-		// retain their API-defined structure and are validated by their declared schema.
 		switch {
 		case key == "mac" || strings.HasSuffix(key, "_mac"):
 			if !macAddress.MatchString(s) {

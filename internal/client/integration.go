@@ -11,8 +11,6 @@ import (
 
 var siteUUID = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
 
-// DoIntegrationSite addresses a resource using the Integration site's UUID.
-// Legacy tools continue using the configured short name through Site/SitePath.
 func (c *Client) DoIntegrationSite(ctx context.Context, method, path string, payload interface{}) (json.RawMessage, error) {
 	id, err := c.IntegrationSiteID(ctx)
 	if err != nil {
@@ -21,8 +19,6 @@ func (c *Client) DoIntegrationSite(ctx context.Context, method, path string, pay
 	return c.DoRaw(ctx, method, c.cfg.BaseURL()+"/integration/v1/sites/"+id+path, payload)
 }
 
-// IntegrationSiteID resolves and caches the configured legacy site reference.
-// Failed resolutions are not cached, so corrected credentials/sites can recover.
 func (c *Client) IntegrationSiteID(ctx context.Context) (string, error) {
 	if c.cfg.AuthMethod() != config.AuthAPIKey {
 		return "", fmt.Errorf("integration API requires UNIFI_API_KEY; username/password sessions are not supported")

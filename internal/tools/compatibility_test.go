@@ -37,7 +37,6 @@ func TestRemovedEventEndpointVersionBoundary(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			// Registry/lazy, eager Get, and batch all reach the compatibility gate.
 			_, err := reg.Execute(context.Background(), "event_list", []byte(`{}`))
 			if major < 9 {
 				if err != nil || calls.Load() != 1 {

@@ -184,7 +184,6 @@ func BuildClientTools(c *client.Client) []*BaseTool {
 				return c.Do(ctx, "PUT", sp()+"/rest/user/"+p.ID, p.Config)
 			},
 		},
-		// --- Integration API tools (9.0+) ---
 		{
 			ToolName: "client_list_v2", ToolDesc: "List connected clients (Integration API, structured response)",
 			ToolCategory: permissions.CatClients, ToolAction: permissions.ActionRead, MinVer: "9.0.0",

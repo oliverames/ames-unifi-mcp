@@ -22,22 +22,19 @@ const maxResponseBodyBytes int64 = 10 << 20
 
 const authCooldown = 30 * time.Second
 
-// Client handles HTTP communication with the UniFi controller.
-// Targets UniFi OS (Dream Machine) — always uses /proxy/network prefix.
 type Client struct {
 	cfg               *config.Config
 	httpClient        *http.Client
-	mu                sync.RWMutex // protects csrfToken and loginGen
+	mu                sync.RWMutex // protects csrfToken, loginGen and lastAuthSuccess
 	csrfToken         string
-	loginGen          uint64     // incremented on each successful login; used to coalesce concurrent re-logins
-	loginMu           sync.Mutex // serializes re-login attempts
-	lastAuthSuccess   time.Time  // protected by mu
-	reloginAfter      time.Time  // protected by loginMu
+	loginGen          uint64
+	loginMu           sync.Mutex
+	lastAuthSuccess   time.Time
+	reloginAfter      time.Time // protected by loginMu
 	siteMu            sync.Mutex
 	integrationSiteID string
 }
 
-// LegacyResponse is the envelope for legacy API responses.
 type LegacyResponse struct {
 	Meta struct {
 		RC  string `json:"rc"`
@@ -68,9 +65,7 @@ func New(cfg *config.Config) (*Client, error) {
 		cfg:        cfg,
 		httpClient: httpClient,
 	}
-	// net/http forwards custom headers such as X-API-Key and X-Csrf-Token to
-	// any redirect target, so every hop must pass the same host check as the
-	// original request.
+	// net/http forwards X-API-Key and X-Csrf-Token to redirect targets, so every hop gets the host check.
 	httpClient.CheckRedirect = func(req *http.Request, via []*http.Request) error {
 		if len(via) >= 10 {
 			return errors.New("stopped after 10 redirects")
@@ -78,14 +73,10 @@ func New(cfg *config.Config) (*Client, error) {
 		return c.validateRequestURL(req.URL)
 	}
 
-	// If unauthenticated (no creds), skip login. The server starts in a
-	// degraded "needs auth" state — tool handlers in main.go short-circuit
-	// before any client method gets called.
 	if cfg.NeedsAuth {
 		return c, nil
 	}
 
-	// If using username/password, login immediately to establish session.
 	if cfg.AuthMethod() == config.AuthUserPass {
 		if err := c.login(context.Background()); err != nil {
 			return nil, fmt.Errorf("login failed: %w", err)
@@ -96,7 +87,6 @@ func New(cfg *config.Config) (*Client, error) {
 }
 
 func (c *Client) login(ctx context.Context) error {
-	// UniFi OS login endpoint
 	loginURL := strings.TrimRight(c.cfg.Host, "/") + "/api/auth/login"
 
 	body, _ := json.Marshal(map[string]string{
@@ -124,7 +114,6 @@ func (c *Client) login(ctx context.Context) error {
 		return fmt.Errorf("login returned %d: %s", resp.StatusCode, string(respBody))
 	}
 
-	// Capture CSRF token from response header (required for mutations on UniFi OS)
 	c.mu.Lock()
 	if token := resp.Header.Get("X-Csrf-Token"); token != "" {
 		c.csrfToken = token
@@ -136,9 +125,6 @@ func (c *Client) login(ctx context.Context) error {
 	return nil
 }
 
-// Do executes an HTTP request against the UniFi controller's legacy API.
-// The path should be relative (e.g., "api/s/default/stat/device").
-// The /proxy/network prefix is added automatically for UniFi OS.
 func (c *Client) Do(ctx context.Context, method, path string, payload interface{}) (json.RawMessage, error) {
 	url := c.cfg.BaseURL() + "/" + strings.TrimLeft(path, "/")
 
@@ -164,7 +150,6 @@ func (c *Client) Do(ctx context.Context, method, path string, payload interface{
 		return req, nil
 	}
 
-	// Snapshot login generation before the request so we can detect concurrent re-logins.
 	c.mu.RLock()
 	genBefore := c.loginGen
 	c.mu.RUnlock()
@@ -184,7 +169,6 @@ func (c *Client) Do(ctx context.Context, method, path string, payload interface{
 	}
 
 	if resp.StatusCode == http.StatusUnauthorized && c.cfg.AuthMethod() == config.AuthUserPass {
-		// Session expired — single-flight re-login (coalesces concurrent 401s)
 		if err := c.reloginIfNeeded(ctx, genBefore); err != nil {
 			return nil, fmt.Errorf("re-login failed: %w", err)
 		}
@@ -214,21 +198,14 @@ func (c *Client) Do(ctx context.Context, method, path string, payload interface{
 		return nil, fmt.Errorf("request failed (%d): %s", resp.StatusCode, string(respBody))
 	}
 
-	// Parse legacy API envelope.
-	// Only extract .Data if the response actually has the legacy envelope
-	// structure (meta.rc is present). Otherwise return the raw body to avoid
-	// silently discarding non-legacy JSON responses.
 	var envelope LegacyResponse
 	if err := json.Unmarshal(respBody, &envelope); err != nil {
-		// Not valid JSON — return raw body
 		return respBody, nil
 	}
 	if envelope.Meta.RC == "" {
-		// No meta.rc field — not a legacy envelope, return full body
 		return respBody, nil
 	}
 	if envelope.Meta.RC == "error" {
-		// Include data array in error when available (often contains field-level validation details)
 		if len(envelope.Data) > 0 && string(envelope.Data) != "[]" {
 			return nil, fmt.Errorf("controller error: %s — %s", envelope.Meta.Msg, string(envelope.Data))
 		}
@@ -238,8 +215,6 @@ func (c *Client) Do(ctx context.Context, method, path string, payload interface{
 	return envelope.Data, nil
 }
 
-// DoRaw executes a request and returns the raw response body without envelope parsing.
-// Use for Integration API or v2 endpoints. Handles 401 re-login for session auth.
 func (c *Client) DoRaw(ctx context.Context, method, fullURL string, payload interface{}) (json.RawMessage, error) {
 	if strings.HasPrefix(fullURL, c.cfg.BaseURL()+"/integration/") && c.cfg.AuthMethod() != config.AuthAPIKey {
 		return nil, fmt.Errorf("integration API requires UNIFI_API_KEY; username/password sessions are not supported")
@@ -266,7 +241,6 @@ func (c *Client) DoRaw(ctx context.Context, method, fullURL string, payload inte
 		return req, nil
 	}
 
-	// Snapshot login generation before the request so we can detect concurrent re-logins.
 	c.mu.RLock()
 	genBefore := c.loginGen
 	c.mu.RUnlock()
@@ -286,7 +260,6 @@ func (c *Client) DoRaw(ctx context.Context, method, fullURL string, payload inte
 	}
 
 	if resp.StatusCode == http.StatusUnauthorized && c.cfg.AuthMethod() == config.AuthUserPass {
-		// Session expired — single-flight re-login (coalesces concurrent 401s)
 		if err := c.reloginIfNeeded(ctx, genBefore); err != nil {
 			return nil, fmt.Errorf("re-login failed: %w", err)
 		}
@@ -322,21 +295,17 @@ func (c *Client) DoRaw(ctx context.Context, method, fullURL string, payload inte
 	return body, nil
 }
 
-// reloginIfNeeded performs a single-flight re-login. If another goroutine
-// already refreshed the session (loginGen changed), the login is skipped.
-// Returns nil if the session is now valid (either refreshed or already refreshed by another goroutine).
 func (c *Client) reloginIfNeeded(ctx context.Context, genBefore uint64) error {
 	c.loginMu.Lock()
 	defer c.loginMu.Unlock()
 
-	// Check if another goroutine already refreshed
 	c.mu.RLock()
 	currentGen := c.loginGen
 	lastSuccess := c.lastAuthSuccess
 	c.mu.RUnlock()
 
 	if currentGen != genBefore {
-		return nil // another goroutine already re-logged in
+		return nil
 	}
 
 	if time.Since(lastSuccess) < authCooldown {
@@ -365,8 +334,7 @@ func (c *Client) setHeaders(req *http.Request) {
 	}
 }
 
-// Only GET and HEAD are replayed after ambiguous transport/server failures.
-// Even a failed mutation response can follow a successfully committed write.
+// Only GET and HEAD are replayed: a failed mutation response can follow a committed write.
 func (c *Client) doWithRetry(newReq func() (*http.Request, error), maxRetries int) (*http.Response, error) {
 	var lastErr error
 	for attempt := 0; attempt <= maxRetries; attempt++ {
@@ -426,9 +394,6 @@ func (c *Client) validateRequestURL(u *url.URL) error {
 	if u.Scheme != "http" && u.Scheme != "https" {
 		return fmt.Errorf("refusing request with unsupported URL scheme %q", u.Scheme)
 	}
-	// Tools splice caller-supplied keys into paths. Once the console normalizes
-	// a dot segment, a tool the permission profile allows could reach another
-	// Network or UniFi OS endpoint with this session's credentials.
 	for _, segment := range strings.Split(u.Path, "/") {
 		if segment == "." || segment == ".." {
 			return fmt.Errorf("refusing request with a dot segment in path %q", u.Path)
@@ -446,17 +411,14 @@ func (c *Client) validateRequestURL(u *url.URL) error {
 	return fmt.Errorf("refusing request to unexpected host %q", u.Host)
 }
 
-// Site returns the configured site name.
 func (c *Client) Site() string {
 	return c.cfg.Site
 }
 
-// SitePath returns the legacy API site prefix.
 func (c *Client) SitePath() string {
 	return fmt.Sprintf("api/s/%s", c.cfg.Site)
 }
 
-// Config returns the underlying config.
 func (c *Client) Config() *config.Config {
 	return c.cfg
 }

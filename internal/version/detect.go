@@ -8,15 +8,13 @@ import (
 	"strings"
 )
 
-// Doer is the minimal interface we need from the client.
 type Doer interface {
 	Do(ctx context.Context, method, path string, payload interface{}) (json.RawMessage, error)
 	SitePath() string
 }
 
-// Info holds parsed controller version information.
 type Info struct {
-	Raw   string // e.g., "9.1.120"
+	Raw   string
 	Major int
 	Minor int
 	Patch int
@@ -26,7 +24,6 @@ func (v Info) String() string {
 	return v.Raw
 }
 
-// AtLeast returns true if the controller version is >= the given version.
 func (v Info) AtLeast(major, minor, patch int) bool {
 	if v.Major != major {
 		return v.Major > major
@@ -37,32 +34,26 @@ func (v Info) AtLeast(major, minor, patch int) bool {
 	return v.Patch >= patch
 }
 
-// HasZBF returns true if the controller supports Zone-Based Firewall (9.0+).
 func (v Info) HasZBF() bool {
 	return v.AtLeast(9, 0, 0)
 }
 
-// HasIntegrationAPI returns true if the local Integration API is available (9.0+).
 func (v Info) HasIntegrationAPI() bool {
 	return v.AtLeast(9, 0, 0)
 }
 
-// HasAPIKeyAuth returns true if API key auth is available locally (9.1.105+).
 func (v Info) HasAPIKeyAuth() bool {
 	return v.AtLeast(9, 1, 105)
 }
 
-// HasDNSPolicies returns true if DNS policies are available (10.0+).
 func (v Info) HasDNSPolicies() bool {
 	return v.AtLeast(10, 0, 0)
 }
 
-// HasACLRules returns true if ACL rules are available (10.0+).
 func (v Info) HasACLRules() bool {
 	return v.AtLeast(10, 0, 0)
 }
 
-// Detect queries the controller for its version.
 func Detect(ctx context.Context, client Doer) (Info, error) {
 	data, err := client.Do(ctx, "GET", client.SitePath()+"/stat/sysinfo", nil)
 	if err != nil {
@@ -82,7 +73,6 @@ func Detect(ctx context.Context, client Doer) (Info, error) {
 	return Parse(sysinfo[0].Version)
 }
 
-// Parse parses a version string like "9.1.120" into an Info struct.
 func Parse(raw string) (Info, error) {
 	info := Info{Raw: raw}
 	parts := strings.SplitN(raw, ".", 3)

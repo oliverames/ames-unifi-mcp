@@ -11,7 +11,6 @@ import (
 
 const maxBatchCalls = 25
 
-// MetaToolIndex is the lazy-mode tool that returns the tool catalog.
 type MetaToolIndex struct {
 	registry *Registry
 }
@@ -61,7 +60,6 @@ func (m *MetaToolIndex) Execute(ctx context.Context, input json.RawMessage) (jso
 	return json.Marshal(index)
 }
 
-// MetaToolExecute dispatches a tool call by name (lazy mode).
 type MetaToolExecute struct {
 	registry *Registry
 }
@@ -117,7 +115,6 @@ func (m *MetaToolExecute) Execute(ctx context.Context, input json.RawMessage) (j
 	return m.registry.Execute(ctx, params.ToolName, params.Input)
 }
 
-// MetaToolBatch executes multiple tools in parallel (lazy mode).
 type MetaToolBatch struct {
 	registry *Registry
 }
@@ -177,5 +174,4 @@ func (m *MetaToolBatch) Execute(ctx context.Context, input json.RawMessage) (jso
 	return json.Marshal(results)
 }
 
-// CatSystem is used for meta-tools that don't belong to a specific resource category.
 const CatSystem permissions.Category = "system"

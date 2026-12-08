@@ -23,7 +23,6 @@ import (
 )
 
 func main() {
-	// Optional, scrubbed panic reporting. Off unless SENTRY_DSN is set.
 	errorreport.Init(os.Getenv("SENTRY_DSN"), "ames-unifi-mcp@"+buildinfo.Version)
 
 	cfg, err := config.Load()
@@ -36,10 +35,6 @@ func main() {
 		log.Fatalf("client: %v", err)
 	}
 
-	// Detect controller version. Skip if unauthenticated — the controller
-	// won't respond and the warning would be noise. Tools are still
-	// registered so the plugin appears installed; they'll short-circuit
-	// with an auth-required error at call time.
 	var ver version.Info
 	if cfg.NeedsAuth {
 		log.Printf("UniFi credentials not configured — starting in needs-auth mode (tools will return configure-me error)")
@@ -52,7 +47,6 @@ func main() {
 		}
 	}
 
-	// Build registry
 	permChecker := permissions.NewChecker(cfg.PermissionProfile)
 	registry := tools.NewRegistry(permChecker, ver)
 
@@ -64,7 +58,6 @@ func main() {
 		}
 	}
 
-	// Create MCP server
 	s := server.NewMCPServer(
 		"ames-unifi-mcp",
 		buildinfo.Version,
@@ -77,7 +70,6 @@ func main() {
 		registerEagerTools(s, registry, cfg)
 	}
 
-	// Run stdio transport
 	err = server.ServeStdio(s)
 	errorreport.Flush(2 * time.Second)
 	if err != nil {
@@ -86,8 +78,6 @@ func main() {
 	}
 }
 
-// recoverHandler wraps a tool handler so a panic is reported (tool name and
-// panic type only) and returned as a tool error instead of crashing the server.
 func recoverHandler(name string, h server.ToolHandlerFunc) server.ToolHandlerFunc {
 	return func(ctx context.Context, req mcp.CallToolRequest) (result *mcp.CallToolResult, err error) {
 		defer func() {
@@ -118,7 +108,6 @@ func buildAllTools(c *client.Client) []*core.BaseTool {
 	allTools = append(allTools, core.BuildEventTools(c)...)
 	allTools = append(allTools, core.BuildSystemTools(c)...)
 
-	// Register extended tools
 	allTools = append(allTools, extended.BuildPoETools(c)...)
 	allTools = append(allTools, extended.BuildHotspotTools(c)...)
 	allTools = append(allTools, extended.BuildCloudTools(c)...)
@@ -129,14 +118,11 @@ func buildAllTools(c *client.Client) []*core.BaseTool {
 	return allTools
 }
 
-// authGate returns a tool result containing the authentication-required
-// hint, used to short-circuit every tool dispatch when cfg.NeedsAuth is set.
 func authGate(cfg *config.Config) *mcp.CallToolResult {
 	return mcp.NewToolResultError(cfg.AuthHint())
 }
 
 func registerLazyTools(s *server.MCPServer, registry *tools.Registry, cfg *config.Config) {
-	// tool_index
 	indexTool := tools.NewMetaToolIndex(registry)
 	s.AddTool(mcp.Tool{
 		Name:        indexTool.Name(),
@@ -157,7 +143,6 @@ func registerLazyTools(s *server.MCPServer, registry *tools.Registry, cfg *confi
 		return mcp.NewToolResultText(string(data)), nil
 	}))
 
-	// tool_execute
 	execTool := tools.NewMetaToolExecute(registry)
 	s.AddTool(mcp.Tool{
 		Name:        execTool.Name(),
@@ -178,7 +163,6 @@ func registerLazyTools(s *server.MCPServer, registry *tools.Registry, cfg *confi
 		return mcp.NewToolResultText(string(data)), nil
 	}))
 
-	// tool_batch
 	batchTool := tools.NewMetaToolBatch(registry)
 	s.AddTool(mcp.Tool{
 		Name:        batchTool.Name(),
@@ -202,7 +186,7 @@ func registerLazyTools(s *server.MCPServer, registry *tools.Registry, cfg *confi
 
 func registerEagerTools(s *server.MCPServer, registry *tools.Registry, cfg *config.Config) {
 	for _, t := range registry.All() {
-		tool := t // capture
+		tool := t
 		s.AddTool(mcp.Tool{
 			Name:        tool.Name(),
 			Description: tool.Description(),
@@ -224,7 +208,6 @@ func registerEagerTools(s *server.MCPServer, registry *tools.Registry, cfg *conf
 	}
 }
 
-// rawToSchema converts a json.RawMessage to the mcp.ToolInputSchema type.
 func rawToSchema(raw json.RawMessage) mcp.ToolInputSchema {
 	var schema mcp.ToolInputSchema
 	if err := json.Unmarshal(raw, &schema); err != nil {
@@ -239,8 +222,6 @@ func rawToSchema(raw json.RawMessage) mcp.ToolInputSchema {
 	return schema
 }
 
-// toolInput treats omitted arguments as an empty object, while retaining explicit
-// null and other malformed values for schema validation to reject.
 func toolInput(req mcp.CallToolRequest) (json.RawMessage, error) {
 	if len(req.Params.RawArguments) > 0 {
 		return req.Params.RawArguments, nil

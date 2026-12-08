@@ -87,7 +87,6 @@ func TestFreshSessionAndIntegrationAuth(t *testing.T) {
 	if requests.Load() != before {
 		t.Fatal("unsupported auth reached controller")
 	}
-	// An actually aged session still gets one refresh attempt.
 	c.mu.Lock()
 	c.lastAuthSuccess = time.Now().Add(-time.Hour)
 	c.mu.Unlock()

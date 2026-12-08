@@ -11,16 +11,13 @@ import (
 	"github.com/oliverames/ames-unifi-mcp/internal/permissions"
 )
 
-// ConfirmGate wraps a mutating tool with the confirm=true safety pattern.
-// If the input does not include "confirm": true, it returns a dry-run preview
-// instead of executing. This prevents accidental mutations.
 type ConfirmGate struct {
 	inner Tool
 }
 
 func WithConfirm(t Tool) Tool {
 	if !t.IsMutating() {
-		return t // no-op for read-only tools
+		return t
 	}
 	return &ConfirmGate{inner: t}
 }
@@ -38,7 +35,6 @@ func (g *ConfirmGate) Description() string {
 }
 
 func (g *ConfirmGate) InputSchema() json.RawMessage {
-	// Inject "confirm" property into the existing schema
 	var schema map[string]interface{}
 	if err := json.Unmarshal(g.inner.InputSchema(), &schema); err != nil {
 		return g.inner.InputSchema()
@@ -84,7 +80,6 @@ func (g *ConfirmGate) Execute(ctx context.Context, input json.RawMessage) (json.
 		return json.Marshal(preview)
 	}
 
-	// Remove the confirm key before passing to the inner tool
 	delete(params, "confirm")
 	cleaned, _ := json.Marshal(params)
 	return g.inner.Execute(ctx, cleaned)

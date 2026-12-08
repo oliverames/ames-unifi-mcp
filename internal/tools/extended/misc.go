@@ -98,7 +98,6 @@ func BuildMiscTools(c *client.Client) []*core.BaseTool {
 				})
 			},
 		},
-		// --- More REST resources ---
 		{
 			ToolName: "misc_channelplan_list", ToolDesc: "List WiFi channel plans",
 			ToolCategory: permissions.CatWLAN, ToolAction: permissions.ActionRead,
@@ -216,7 +215,6 @@ func BuildMiscTools(c *client.Client) []*core.BaseTool {
 				return c.Do(ctx, "GET", sp()+"/rest/heatmappoint", nil)
 			},
 		},
-		// --- stat/ endpoints not yet covered ---
 		{
 			ToolName: "misc_stat_payment", ToolDesc: "Get hotspot payment history",
 			ToolCategory: permissions.CatHotspot, ToolAction: permissions.ActionRead,
@@ -260,7 +258,6 @@ func BuildMiscTools(c *client.Client) []*core.BaseTool {
 				return c.DoRaw(ctx, "GET", host+"/dl/firmware/bundles.json", nil)
 			},
 		},
-		// --- list/ endpoints ---
 		{
 			ToolName: "misc_list_extension", ToolDesc: "List VoIP extensions",
 			ToolCategory: permissions.CatSettings, ToolAction: permissions.ActionRead,
@@ -289,7 +286,6 @@ func BuildMiscTools(c *client.Client) []*core.BaseTool {
 				return c.Do(ctx, "POST", sp()+"/list/alarm", payload)
 			},
 		},
-		// --- REST event/resource endpoints ---
 		{
 			ToolName: "misc_event_list_rest", ToolDesc: "List events via REST endpoint (oldest first, use for pagination by _id)",
 			ToolCategory: permissions.CatEvents, ToolAction: permissions.ActionRead,
@@ -390,7 +386,6 @@ func BuildMiscTools(c *client.Client) []*core.BaseTool {
 				})
 			},
 		},
-		// --- CRUD for hotspot operators ---
 		{
 			ToolName: "misc_hotspotop_create", ToolDesc: "Create a hotspot operator",
 			ToolCategory: permissions.CatHotspot, ToolAction: permissions.ActionCreate, Mutating: true,
@@ -436,7 +431,6 @@ func BuildMiscTools(c *client.Client) []*core.BaseTool {
 				return c.Do(ctx, "DELETE", sp()+"/rest/hotspotop/"+p.ID, nil)
 			},
 		},
-		// --- CRUD for Hotspot 2.0/Passpoint ---
 		{
 			ToolName: "misc_hotspot2conf_create", ToolDesc: "Create a Hotspot 2.0/Passpoint configuration",
 			ToolCategory: permissions.CatHotspot, ToolAction: permissions.ActionCreate, Mutating: true,
@@ -482,7 +476,6 @@ func BuildMiscTools(c *client.Client) []*core.BaseTool {
 				return c.Do(ctx, "DELETE", sp()+"/rest/hotspot2conf/"+p.ID, nil)
 			},
 		},
-		// --- CRUD for hotspot billing packages ---
 		{
 			ToolName: "misc_hotspotpackage_create", ToolDesc: "Create a hotspot billing package",
 			ToolCategory: permissions.CatHotspot, ToolAction: permissions.ActionCreate, Mutating: true,
@@ -528,7 +521,6 @@ func BuildMiscTools(c *client.Client) []*core.BaseTool {
 				return c.Do(ctx, "DELETE", sp()+"/rest/hotspotpackage/"+p.ID, nil)
 			},
 		},
-		// --- CRUD for scheduled tasks ---
 		{
 			ToolName: "misc_scheduletask_create", ToolDesc: "Create a scheduled task (e.g., WLAN schedule, device auto-upgrade)",
 			ToolCategory: permissions.CatSettings, ToolAction: permissions.ActionCreate, Mutating: true,

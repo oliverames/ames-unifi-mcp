@@ -58,7 +58,6 @@ func TestDotSegmentPathsAreRefused(t *testing.T) {
 		t.Fatalf("dispatched %d dot-segment requests", requests)
 	}
 
-	// Dots inside a segment, such as report interval and type, stay valid.
 	if _, err := c.Do(context.Background(), "POST", "api/s/default/stat/report/5minutes.site", nil); err != nil {
 		t.Fatalf("ordinary dotted segment refused: %v", err)
 	}

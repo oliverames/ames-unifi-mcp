@@ -112,7 +112,6 @@ func BuildStatsTools(c *client.Client) []*BaseTool {
 				return c.Do(ctx, "GET", sp()+"/stat/routing", nil)
 			},
 		},
-		// --- new stats tools ---
 		{
 			ToolName: "stats_report", ToolDesc: "Get time-series report (bandwidth, clients, performance). Interval: 5minutes/hourly/daily/monthly. Type: site/ap/user/gw.",
 			ToolCategory: permissions.CatStats, ToolAction: permissions.ActionRead,

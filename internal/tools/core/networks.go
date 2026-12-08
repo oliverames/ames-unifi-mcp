@@ -13,7 +13,6 @@ func BuildNetworkTools(c *client.Client) []*BaseTool {
 	sp := func() string { return fmt.Sprintf("api/s/%s", c.Site()) }
 
 	return []*BaseTool{
-		// --- Integration API network tools (9.0+) ---
 		{
 			ToolName: "network_list_v2", ToolDesc: "List all networks (Integration API, Network 9.0+)",
 			ToolCategory: permissions.CatNetworks, ToolAction: permissions.ActionRead, MinVer: "9.0.0",
@@ -81,7 +80,6 @@ func BuildNetworkTools(c *client.Client) []*BaseTool {
 				return c.DoIntegrationSite(ctx, "DELETE", fmt.Sprintf("/networks/%s", p.ID), nil)
 			},
 		},
-		// --- Legacy API ---
 		{
 			ToolName: "network_list", ToolDesc: "List all configured networks (VLANs, LANs, WANs)",
 			ToolCategory: permissions.CatNetworks, ToolAction: permissions.ActionRead,

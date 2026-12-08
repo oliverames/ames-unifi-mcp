@@ -113,7 +113,6 @@ func TestConfirmGate_NonMutating(t *testing.T) {
 	inner := &mockTool{name: "test_list", mutating: false}
 	gated := WithConfirm(inner)
 
-	// Should be the same object (no wrapping for non-mutating)
 	if gated != inner {
 		t.Error("WithConfirm should return the same tool for non-mutating tools")
 	}

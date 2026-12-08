@@ -177,7 +177,6 @@ func BuildHotspotTools(c *client.Client) []*core.BaseTool {
 				})
 			},
 		},
-		// --- Integration API hotspot voucher tools (9.0+) ---
 		{
 			ToolName: "hotspot_voucher_list_v2", ToolDesc: "List hotspot vouchers (Integration API, Network 9.0+)",
 			ToolCategory: permissions.CatHotspot, ToolAction: permissions.ActionRead, MinVer: "9.0.0",

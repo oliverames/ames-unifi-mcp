@@ -2,7 +2,6 @@ package permissions
 
 import "github.com/oliverames/ames-unifi-mcp/internal/config"
 
-// Action represents what a tool does.
 type Action int
 
 const (
@@ -10,10 +9,9 @@ const (
 	ActionCreate
 	ActionUpdate
 	ActionDelete
-	ActionExecute // for cmd/ operations
+	ActionExecute
 )
 
-// Category represents a resource domain.
 type Category string
 
 const (
@@ -35,7 +33,6 @@ const (
 	CatSettings Category = "settings"
 )
 
-// Checker evaluates whether an action is permitted.
 type Checker struct {
 	profile config.PermissionProfile
 }
@@ -44,9 +41,7 @@ func NewChecker(profile config.PermissionProfile) *Checker {
 	return &Checker{profile: profile}
 }
 
-// Allowed returns true if the given action on the given category is permitted.
 func (c *Checker) Allowed(cat Category, action Action) bool {
-	// Read is always allowed
 	if action == ActionRead {
 		return true
 	}
@@ -63,22 +58,20 @@ func (c *Checker) Allowed(cat Category, action Action) bool {
 }
 
 func (c *Checker) standardAllowed(cat Category, action Action) bool {
-	// Standard profile allows most mutations except destructive system operations
 	switch cat {
 	case CatBackup:
-		return action == ActionRead // backup trigger requires admin
+		return action == ActionRead
 	case CatSystem:
-		return false // reboot, poweroff require admin
+		return false
 	case CatFirewall:
-		return action != ActionDelete // can create/update but not delete firewall rules
+		return action != ActionDelete
 	case CatPoE:
-		return false // PoE power cycling requires admin
+		return false
 	default:
 		return true
 	}
 }
 
-// ProfileName returns the human-readable profile name.
 func (c *Checker) ProfileName() string {
 	switch c.profile {
 	case config.PermReadOnly:

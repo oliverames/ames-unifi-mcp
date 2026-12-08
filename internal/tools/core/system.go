@@ -14,7 +14,6 @@ func BuildSystemTools(c *client.Client) []*BaseTool {
 	sp := func() string { return fmt.Sprintf("api/s/%s", c.Site()) }
 	base := c.Config().BaseURL() + "/integration"
 	return []*BaseTool{
-		// --- Integration API system tools ---
 		{
 			ToolName: "system_app_info", ToolDesc: "Get application info — version, runtime (Integration API, Network 9.0+)",
 			ToolCategory: permissions.CatSystem, ToolAction: permissions.ActionRead, MinVer: "9.0.0",
@@ -59,7 +58,6 @@ func BuildSystemTools(c *client.Client) []*BaseTool {
 				return c.DoRaw(ctx, "POST", url, map[string]interface{}{})
 			},
 		},
-		// --- Legacy API tools ---
 		{
 			ToolName: "system_sites", ToolDesc: "List all sites accessible to the current user",
 			ToolCategory: permissions.CatSystem, ToolAction: permissions.ActionRead,
@@ -132,7 +130,6 @@ func BuildSystemTools(c *client.Client) []*BaseTool {
 				return c.Do(ctx, "GET", sp()+"/stat/dynamicdns", nil)
 			},
 		},
-		// --- new system tools ---
 		{
 			ToolName: "system_setting_update", ToolDesc: "Update a site setting by key (e.g., mgmt for LED toggle, ips for IDS/IPS, guest_access, dpi)",
 			ToolCategory: permissions.CatSettings, ToolAction: permissions.ActionUpdate, Mutating: true,

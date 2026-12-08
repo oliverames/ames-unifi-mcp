@@ -12,7 +12,6 @@ import (
 func BuildTrafficTools(c *client.Client) []*BaseTool {
 
 	return []*BaseTool{
-		// v2 API traffic rules
 		{
 			ToolName: "traffic_rule_list", ToolDesc: "List all traffic rules (v2 API)",
 			ToolCategory: permissions.CatQoS, ToolAction: permissions.ActionRead,
@@ -81,7 +80,6 @@ func BuildTrafficTools(c *client.Client) []*BaseTool {
 			},
 		},
 
-		// v2 API traffic routes (policy-based routing)
 		{
 			ToolName: "traffic_route_list", ToolDesc: "List all traffic/policy-based routes (v2 API)",
 			ToolCategory: permissions.CatRouting, ToolAction: permissions.ActionRead,
@@ -150,7 +148,6 @@ func BuildTrafficTools(c *client.Client) []*BaseTool {
 			},
 		},
 
-		// Integration API traffic matching lists
 		{
 			ToolName: "traffic_matching_list_list", ToolDesc: "List traffic matching lists (Network 10.0+)",
 			ToolCategory: permissions.CatQoS, ToolAction: permissions.ActionRead, MinVer: "10.0.0",

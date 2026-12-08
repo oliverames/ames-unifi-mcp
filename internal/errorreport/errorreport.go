@@ -1,13 +1,3 @@
-// Package errorreport sends optional, scrubbed panic reports to Sentry.
-//
-// Reporting is off unless SENTRY_DSN is set. When it is on, the only events
-// sent are panics recovered from tool handlers, and each one is reduced to the
-// panic's Go type, a fixed message, code-location stack frames, and the tool
-// name. UniFi responses, tool arguments, and error text can carry device
-// names, MAC and IP addresses, SSIDs, client hostnames, and credentials, so
-// none of them are ever attached. Request data, user data, server name,
-// breadcrumbs, modules, and threads are stripped from every event before it
-// leaves the process.
 package errorreport
 
 import (
@@ -22,14 +12,10 @@ import (
 	"github.com/getsentry/sentry-go"
 )
 
-// ScrubbedMessage replaces every exception value and event message.
 const ScrubbedMessage = "Error details withheld to protect network data."
 
-// PanicMessage is the fixed exception value for recovered tool panics.
 const PanicMessage = "Tool handler panicked; details withheld to protect network data."
 
-// ModulePath is this module's import path. Frames inside it are reported
-// relative to the repository root.
 const ModulePath = "github.com/oliverames/ames-unifi-mcp"
 
 var (
@@ -45,17 +31,14 @@ var (
 	safeContextKeys = map[string]bool{"runtime": true, "os": true}
 )
 
-// Init starts Sentry when dsn is non-empty. It returns whether reporting is on.
-// A bad DSN disables reporting without failing the server.
 func Init(dsn, release string) bool {
 	dsn = strings.TrimSpace(dsn)
 	if dsn == "" {
 		return false
 	}
 	err := sentry.Init(sentry.ClientOptions{
-		Dsn:     dsn,
-		Release: release,
-		// DataCollection supersedes SendDefaultPII; both are set to collect nothing.
+		Dsn:              dsn,
+		Release:          release,
 		SendDefaultPII:   false,
 		TracesSampleRate: 0,
 		DataCollection: &sentry.DataCollection{
@@ -83,10 +66,8 @@ func Init(dsn, release string) bool {
 	return true
 }
 
-// Enabled reports whether Init succeeded.
 func Enabled() bool { return enabled.Load() }
 
-// Flush waits up to timeout for queued events to be sent.
 func Flush(timeout time.Duration) bool {
 	if !enabled.Load() {
 		return true
@@ -94,9 +75,7 @@ func Flush(timeout time.Duration) bool {
 	return sentry.Flush(timeout)
 }
 
-// RecoverTool must be deferred directly by a tool handler. It recovers a
-// panic, reports it with only the tool name and panic type, and turns it into
-// an error result so one broken tool cannot take down the server.
+// RecoverTool must be deferred directly by the tool handler, or recover() returns nil.
 func RecoverTool(tool string, errp *error) {
 	v := recover()
 	if v == nil {
@@ -108,8 +87,6 @@ func RecoverTool(tool string, errp *error) {
 	}
 }
 
-// CapturePanic reports a recovered panic value. The value itself is never
-// sent, only its Go type.
 func CapturePanic(tool string, v any) {
 	if !enabled.Load() {
 		return
@@ -130,7 +107,6 @@ func CapturePanic(tool string, v any) {
 	sentry.CaptureEvent(event)
 }
 
-// SafeToolName returns name if it looks like a tool identifier, else "unknown".
 func SafeToolName(name string) string {
 	if safeTagValue.MatchString(name) {
 		return name
@@ -138,7 +114,6 @@ func SafeToolName(name string) string {
 	return "unknown"
 }
 
-// PanicType names the Go type of a panic value without its contents.
 func PanicType(v any) string {
 	name := fmt.Sprintf("%T", v)
 	if safeTypeName.MatchString(name) {
@@ -147,9 +122,6 @@ func PanicType(v any) string {
 	return "panic"
 }
 
-// ScrubEvent reduces any outgoing event to the safe shape. It runs on every
-// event, including ones built by CapturePanic, as defense in depth against
-// SDK defaults or future capture calls.
 func ScrubEvent(event *sentry.Event) *sentry.Event {
 	if event == nil {
 		return nil
@@ -196,9 +168,7 @@ func ScrubEvent(event *sentry.Event) *sentry.Event {
 	return event
 }
 
-// scrubFrames keeps only code locations. Absolute paths name the build
-// machine's home directory, so each file is rebuilt from the frame's package
-// path and the file's base name.
+// Absolute paths name the build machine's home directory, so files are rebuilt from package path and base name.
 func scrubFrames(frames []sentry.Frame) []sentry.Frame {
 	out := frames[:0]
 	for _, f := range frames {

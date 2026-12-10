@@ -4,7 +4,7 @@ Thanks for helping improve the UniFi MCP server.
 
 ## Before you start
 
-- Use Go 1.26.10 for project checks and Node.js 22 or newer.
+- Use Go 1.26.11 for project checks and Node.js 22 or newer.
 - `docs/api-research.md` is the endpoint reference. Update it when an endpoint, version requirement, or controller behavior changes.
 
 ## Local checks
@@ -14,7 +14,7 @@ local Go installation is newer. The pinned staticcheck release does not support
 Go 1.27 export data:
 
 ```bash
-export GOTOOLCHAIN=go1.26.10
+export GOTOOLCHAIN=go1.26.11
 test -z "$(gofmt -l .)"
 go test -race ./...
 go vet ./...

@@ -4,6 +4,7 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -29,10 +30,10 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
-          registry-url: https://registry.npmjs.org
+          node-version: 24
 
       - name: Validate tag and package version
+        if: startsWith(github.ref, 'refs/tags/v')
         run: |
           package_version=$(node -p "require('./package.json').version")
           if [ "${GITHUB_REF_NAME#v}" != "$package_version" ]; then
@@ -57,7 +58,7 @@ jobs:
 
       - name: Generate SBOM and checksums
         run: |
-          version=${GITHUB_REF_NAME#v}
+          version=$(node -p "require('./package.json').version")
           go run github.com/CycloneDX/cyclonedx-gomod/cmd/cyclonedx-gomod@v1.10.0 \
             mod -json -licenses -output "dist/ames-unifi-mcp-${version}.cdx.json" .
           (
@@ -73,6 +74,7 @@ jobs:
           )
 
       - name: Upload release artifacts
+        if: startsWith(github.ref, 'refs/tags/v')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ames-unifi-mcp-${{ github.ref_name }}
@@ -85,6 +87,7 @@ jobs:
           if-no-files-found: error
 
       - name: Publish GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           files: |
@@ -97,13 +100,7 @@ jobs:
           prerelease: ${{ contains(github.ref_name, '-') }}
 
       - name: Publish npm package
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
-          if [ -z "$NODE_AUTH_TOKEN" ]; then
-            echo "Missing required GitHub Actions secret: NPM_TOKEN" >&2
-            exit 2
-          fi
           package_name=$(node -p "require('./package.json').name")
           package_version=$(node -p "require('./package.json').version")
           published=$(npm view "${package_name}@${package_version}" version 2>/dev/null || true)

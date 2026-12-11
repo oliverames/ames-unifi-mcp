@@ -11,7 +11,7 @@ The tag, npm package, MCPB bundle, native binaries, checksums, and SBOM must des
 5. Confirm the current tree and full history pass secret scanning.
 6. Commit and push the verified release preparation.
 
-The GitHub repository needs an Actions secret named `NPM_TOKEN`.
+Publishing uses npm Trusted Publishing (OIDC) linked to `oliverames/ames-unifi-mcp` (`release.yml`), with no `NPM_TOKEN` secret required.
 
 ## Publish
 

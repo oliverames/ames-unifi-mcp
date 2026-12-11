@@ -1,6 +1,6 @@
 module github.com/oliverames/ames-unifi-mcp
 
-go 1.26.11
+go 1.26.12
 
 require (
 	github.com/getsentry/sentry-go v0.50.0

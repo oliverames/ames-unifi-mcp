@@ -5,6 +5,7 @@ import (
 	"os"
 	"path"
 	"regexp"
+	"runtime"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -99,12 +100,69 @@ func CapturePanic(tool string, v any) {
 	event.Exception = []sentry.Exception{{
 		Type:       typ,
 		Value:      PanicMessage,
-		Stacktrace: sentry.NewStacktrace(),
+		Stacktrace: recoverStacktrace(),
 		Mechanism:  &sentry.Mechanism{Type: "recover", Handled: &handled},
 	}}
 	event.Tags = map[string]string{"tool": name, "source": "tool_panic"}
 	event.Fingerprint = []string{"tool-panic", name, typ}
 	sentry.CaptureEvent(event)
+}
+
+// recoverStacktrace trims recovery frames (more recent than runtime.gopanic)
+// so the panic site is the last frame. Oldest frame first, as sentry-go sends.
+func recoverStacktrace() *sentry.Stacktrace {
+	pcs := make([]uintptr, 100)
+	n := runtime.Callers(2, pcs)
+	if n == 0 {
+		return nil
+	}
+	var raw []runtime.Frame
+	frames := runtime.CallersFrames(pcs[:n])
+	for {
+		f, more := frames.Next()
+		raw = append(raw, f)
+		if !more {
+			break
+		}
+	}
+	start := -1
+	for i, f := range raw {
+		if f.Function == "runtime.gopanic" {
+			start = i + 1
+			break
+		}
+	}
+	if start < 0 {
+		start = 0
+		for start < len(raw) && strings.HasSuffix(raw[start].Function, ".CapturePanic") {
+			start++
+		}
+	}
+	out := make([]sentry.Frame, 0, len(raw)-start)
+	for i := len(raw) - 1; i >= start; i-- {
+		module, function := splitFrameFunction(raw[i].Function)
+		out = append(out, sentry.Frame{
+			Module:   module,
+			Function: function,
+			Filename: path.Base(raw[i].File),
+			AbsPath:  raw[i].File,
+		})
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	return &sentry.Stacktrace{Frames: out}
+}
+
+func splitFrameFunction(fn string) (module, function string) {
+	base := 0
+	if i := strings.LastIndex(fn, "/"); i >= 0 {
+		base = i + 1
+	}
+	if i := strings.Index(fn[base:], "."); i >= 0 {
+		return fn[:base+i], fn[base+i+1:]
+	}
+	return fn, ""
 }
 
 func SafeToolName(name string) string {

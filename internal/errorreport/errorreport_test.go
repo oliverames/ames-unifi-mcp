@@ -131,3 +131,69 @@ func TestSafeToolName(t *testing.T) {
 		t.Error("SafeToolName did not validate")
 	}
 }
+
+// Kept out-of-line so the panic site is its own stack frame.
+//
+//go:noinline
+func probeBoomPanicSite() {
+	panic("probe-boom-panic-site-7f3a")
+}
+
+func TestRecoverToolStacktraceIncludesPanicSite(t *testing.T) {
+	transport := &captureTransport{}
+	if err := sentry.Init(sentry.ClientOptions{
+		Dsn:        "https://public@example.invalid/1",
+		Transport:  transport,
+		BeforeSend: func(e *sentry.Event, _ *sentry.EventHint) *sentry.Event { return ScrubEvent(e) },
+	}); err != nil {
+		t.Fatal(err)
+	}
+	enabled.Store(true)
+	t.Cleanup(func() { enabled.Store(false) })
+
+	err := func() (err error) {
+		defer RecoverTool("probe_panic_tool", &err)
+		probeBoomPanicSite()
+		return nil
+	}()
+	if err == nil || err.Error() != "internal error in tool probe_panic_tool" {
+		t.Fatalf("err = %v", err)
+	}
+	sentry.Flush(time.Second)
+
+	transport.mu.Lock()
+	defer transport.mu.Unlock()
+	if len(transport.events) != 1 {
+		t.Fatalf("got %d events, want 1", len(transport.events))
+	}
+	ev := transport.events[0]
+	if len(ev.Exception) != 1 {
+		t.Fatalf("got %d exceptions, want 1", len(ev.Exception))
+	}
+	raw, _ := json.Marshal(ev)
+	if strings.Contains(string(raw), "probe-boom-panic-site-7f3a") {
+		t.Errorf("event leaks panic value: %s", raw)
+	}
+	ex := ev.Exception[0]
+	if ex.Type != "string" || ex.Value != PanicMessage {
+		t.Errorf("exception type/value = %q/%q, want string/%q", ex.Type, ex.Value, PanicMessage)
+	}
+	if ev.Tags["tool"] != "probe_panic_tool" || ev.Tags["source"] != "tool_panic" {
+		t.Errorf("tags = %v, want tool=probe_panic_tool source=tool_panic", ev.Tags)
+	}
+	if ex.Stacktrace == nil || len(ex.Stacktrace.Frames) == 0 {
+		t.Fatalf("no stacktrace frames: %+v", ex.Stacktrace)
+	}
+	found := false
+	for _, f := range ex.Stacktrace.Frames {
+		if strings.Contains(f.Function, "probeBoomPanicSite") {
+			found = true
+			if f.Module != ModulePath+"/internal/errorreport" || f.Filename != "internal/errorreport/errorreport_test.go" {
+				t.Errorf("panic-site frame = %+v, want module %s/internal/errorreport file internal/errorreport/errorreport_test.go", f, ModulePath)
+			}
+		}
+	}
+	if !found {
+		t.Errorf("stacktrace does not contain panic-site frame probeBoomPanicSite; frames=%+v", ex.Stacktrace.Frames)
+	}
+}

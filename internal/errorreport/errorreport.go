@@ -141,11 +141,16 @@ func recoverStacktrace() *sentry.Stacktrace {
 	out := make([]sentry.Frame, 0, len(raw)-start)
 	for i := len(raw) - 1; i >= start; i-- {
 		module, function := splitFrameFunction(raw[i].Function)
+		if module == "runtime" {
+			continue
+		}
 		out = append(out, sentry.Frame{
 			Module:   module,
 			Function: function,
 			Filename: path.Base(raw[i].File),
 			AbsPath:  raw[i].File,
+			Lineno:   raw[i].Line,
+			InApp:    module == ModulePath || strings.HasPrefix(module, ModulePath+"/"),
 		})
 	}
 	if len(out) == 0 {

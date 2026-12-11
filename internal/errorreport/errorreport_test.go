@@ -184,16 +184,72 @@ func TestRecoverToolStacktraceIncludesPanicSite(t *testing.T) {
 	if ex.Stacktrace == nil || len(ex.Stacktrace.Frames) == 0 {
 		t.Fatalf("no stacktrace frames: %+v", ex.Stacktrace)
 	}
-	found := false
 	for _, f := range ex.Stacktrace.Frames {
-		if strings.Contains(f.Function, "probeBoomPanicSite") {
-			found = true
-			if f.Module != ModulePath+"/internal/errorreport" || f.Filename != "internal/errorreport/errorreport_test.go" {
-				t.Errorf("panic-site frame = %+v, want module %s/internal/errorreport file internal/errorreport/errorreport_test.go", f, ModulePath)
-			}
+		if f.Module == "runtime" {
+			t.Errorf("stacktrace contains runtime frame %+v", f)
 		}
 	}
-	if !found {
-		t.Errorf("stacktrace does not contain panic-site frame probeBoomPanicSite; frames=%+v", ex.Stacktrace.Frames)
+	last := ex.Stacktrace.Frames[len(ex.Stacktrace.Frames)-1]
+	if !strings.Contains(last.Function, "probeBoomPanicSite") {
+		t.Errorf("last frame = %+v, want probeBoomPanicSite; all frames=%+v", last, ex.Stacktrace.Frames)
+	}
+	if last.Module != ModulePath+"/internal/errorreport" || last.Filename != "internal/errorreport/errorreport_test.go" {
+		t.Errorf("panic-site frame = %+v, want module %s/internal/errorreport file internal/errorreport/errorreport_test.go", last, ModulePath)
+	}
+	if last.Lineno <= 0 {
+		t.Errorf("panic-site frame Lineno = %d, want > 0", last.Lineno)
+	}
+	if !last.InApp {
+		t.Errorf("panic-site frame InApp = false, want true")
+	}
+}
+
+//go:noinline
+func probeRuntimePanicSite(s []int) int {
+	return s[1]
+}
+
+func TestRecoverToolStacktraceRuntimePanicEndsAtCaller(t *testing.T) {
+	transport := &captureTransport{}
+	if err := sentry.Init(sentry.ClientOptions{
+		Dsn:        "https://public@example.invalid/1",
+		Transport:  transport,
+		BeforeSend: func(e *sentry.Event, _ *sentry.EventHint) *sentry.Event { return ScrubEvent(e) },
+	}); err != nil {
+		t.Fatal(err)
+	}
+	enabled.Store(true)
+	t.Cleanup(func() { enabled.Store(false) })
+
+	err := func() (err error) {
+		defer RecoverTool("probe_runtime_panic_tool", &err)
+		_ = probeRuntimePanicSite(nil)
+		return nil
+	}()
+	if err == nil || err.Error() != "internal error in tool probe_runtime_panic_tool" {
+		t.Fatalf("err = %v", err)
+	}
+	sentry.Flush(time.Second)
+
+	transport.mu.Lock()
+	defer transport.mu.Unlock()
+	if len(transport.events) != 1 {
+		t.Fatalf("got %d events, want 1", len(transport.events))
+	}
+	ex := transport.events[0].Exception[0]
+	if ex.Stacktrace == nil || len(ex.Stacktrace.Frames) == 0 {
+		t.Fatalf("no stacktrace frames: %+v", ex.Stacktrace)
+	}
+	for _, f := range ex.Stacktrace.Frames {
+		if f.Module == "runtime" {
+			t.Errorf("stacktrace contains runtime frame %+v", f)
+		}
+	}
+	last := ex.Stacktrace.Frames[len(ex.Stacktrace.Frames)-1]
+	if !strings.Contains(last.Function, "probeRuntimePanicSite") {
+		t.Errorf("last frame = %+v, want probeRuntimePanicSite; all frames=%+v", last, ex.Stacktrace.Frames)
+	}
+	if last.Lineno <= 0 || !last.InApp {
+		t.Errorf("last frame = %+v, want Lineno > 0 and InApp == true", last)
 	}
 }

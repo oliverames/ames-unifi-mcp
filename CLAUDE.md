@@ -1,13 +1,13 @@
 # ames-unifi-mcp
 
-Go-based MCP server for UniFi Network controller management. 310 tools across 16 categories, lazy mode by default. Distributed via npm (`ames-unifi-mcp`), installed by `npx`.
+Go-based MCP server for UniFi Network controller management, distributed via npm (`ames-unifi-mcp`) and installed via `npx`.
 
 ## Commands
 
 | Task | Command |
 |------|---------|
 | Build | `make build` |
-| Build all platforms | `make build-all` (darwin/linux × arm64/amd64 → `dist/`) |
+| Build all platforms | `make build-all` (darwin/linux x arm64/amd64 -> `dist/`) |
 | Test | `make test` (`go test -race -cover ./...`) |
 | Lint | `make lint` (`golangci-lint run ./...`) |
 | Clean | `make clean` |
@@ -15,89 +15,16 @@ Go-based MCP server for UniFi Network controller management. 310 tools across 16
 | Research | `make research` (print API research sources before adding tools) |
 | Release | Push a `v<version>` tag (see `docs/RELEASING.md`) |
 
-## Source Structure
+## Non-obvious contracts
 
-```
-cmd/ames-unifi-mcp/main.go         Entry point, server wiring
-internal/
-  config/                           Environment config loading
-  client/                           HTTP client (session auth, auto re-login)
-  permissions/                      Permission profile enforcement
-  tools/
-    metatools.go                    tool_index, tool_execute, tool_batch
-    registry.go                     Tool registration and lazy/eager mode
-    confirm.go                      Confirm gate (dry-run previews)
-    core/                           Core API tools (devices, clients, firewall, stats, etc.)
-    extended/                       Extended tools (hotspot, PoE, admin, syslog, etc.)
-  version/                          Controller version auto-detection
-```
-
-## Environment Variables
-
-| Variable | Required | Default | Description |
-|----------|----------|---------|-------------|
-| `UNIFI_HOST` | * | — | Controller URL (`https://192.168.1.1`) |
-| `UNIFI_API_KEY` | * | — | API key (preferred, requires 9.1.105+) |
-| `UNIFI_USERNAME` | * | — | Username (if no API key) |
-| `UNIFI_PASSWORD` | * | — | Password (if no API key) |
-| `UNIFI_SITE` | No | `default` | Site name |
-| `UNIFI_VERIFY_SSL` | No | `true` | `false` for self-signed certs |
-| `UNIFI_TOOL_MODE` | No | `lazy` | `lazy` (3 meta-tools) or `eager` (all 310) |
-| `UNIFI_PERMISSION_PROFILE` | No | `standard` | `read-only`, `standard`, or `admin` |
-| `SENTRY_DSN` | No | — | Optional. Enables scrubbed panic reports (`internal/errorreport`). Unset means no Sentry code runs |
-
-\* `UNIFI_HOST` plus either `UNIFI_API_KEY` or `UNIFI_USERNAME`+`UNIFI_PASSWORD` are needed to actually call the controller. If absent, `config.Load()` sets `cfg.NeedsAuth = true` instead of hard-failing. The server starts, registers tools, and every tool dispatch in `cmd/ames-unifi-mcp/main.go` short-circuits with `cfg.AuthHint()`. The plugin appears installed but inactive instead of erroring at startup. The same behavior applies when caller-supplied 1Password references return nothing.
-
-## Lazy Mode Architecture
-
-Default mode exposes 3 meta-tools (`tool_index`, `tool_execute`, `tool_batch`) instead of all 310. Implementation in `internal/tools/metatools.go`. The registry in `registry.go` handles both modes — `UNIFI_TOOL_MODE=eager` registers all tools directly. Categories: `devices`, `clients`, `networks`, `wlan`, `firewall`, `stats`, `events`, `system`, `hotspot`, `poe`, `dpi`, `backup`, `settings`, `routing`, `vpn`, `qos`.
-
-## Confirm Gate
-
-All mutating tools require `"confirm": true` in the input. Without it, the tool returns a dry-run preview of what would happen.
-
-## Permission Profiles
-
-The active profile determines what's available:
-
-- **read-only**: Only read operations
-- **standard**: Reads + safe mutations (WLAN, client management, network config). No PoE, system restarts, backup triggers, or firewall deletes.
-- **admin**: Full access including PoE power cycling, system operations, and destructive actions
-
-## Version-Dependent Features
-
-The server auto-detects the controller version. Some tools are only available on newer firmware:
-
-- **Zone-Based Firewall** (zones, policies): Network 9.0+
-- **Integration API endpoints** (VPN servers, WiFi broadcasts): Network 9.0+
-- **DNS Policies**: Network 10.0+
-- **ACL Rules**: Network 10.0+
-- **Switch Stacks, LAGs, MC-LAGs**: Network 10.0+
-- **Traffic Matching Lists**: Network 10.0+
-- **VPN Server/Tunnel CRUD** (create, update, delete): Network 10.1+
-
-If a tool isn't in the index, the controller may be too old.
-
-## MAC Address Format
-
-The controller expects lowercase MACs (e.g., `aa:bb:cc:dd:ee:ff`).
-
-## Adding New Tools
-
-`docs/api-research.md` is the endpoint reference. Update it with findings from:
-- https://developer.ui.com/
-- https://ubntwiki.com/products/software/unifi-controller/api
-- https://beez.ly/unifi-apis/
-
-Tool handlers follow the pattern in `internal/tools/core/*.go` — each file covers one category.
-
-## Undocumented Endpoints
-
-Some tools use undocumented endpoints (marked in their descriptions). These work reliably on current firmware but behavior may change across versions. Examples: device locate (LED blink), per-client DPI stats, PoE power cycling.
+- **Inactive startup when unconfigured**: If `UNIFI_HOST` or credentials are absent (or caller-supplied 1Password references return nothing), `config.Load()` sets `cfg.NeedsAuth = true` instead of failing at startup. The server registers tools and short-circuits dispatch with `cfg.AuthHint()` so the plugin stays installed cleanly instead of erroring on launch.
+- **Confirm gate**: Every mutating tool requires `"confirm": true` in input; without it, return a dry-run preview.
+- **MAC address format**: The controller expects lowercase MACs (`aa:bb:cc:dd:ee:ff`).
+- **Adding tools**: Record endpoint findings in `docs/api-research.md` (sources: `developer.ui.com`, `ubntwiki.com/products/software/unifi-controller/api`, `beez.ly/unifi-apis/`). Mark undocumented endpoints (device locate, per-client DPI stats, PoE power cycling) in their tool descriptions because firmware behavior can change across versions.
 
 ## Gotchas
 
-- **Self-signed certs**: Most UniFi controllers use self-signed TLS. Set `UNIFI_VERIFY_SSL=false` or requests will fail silently.
-- **Session re-login thundering herd**: The client uses single-flight re-login to prevent parallel batch operations from all hitting the login endpoint simultaneously.
-- **API key vs session auth scope**: API key auth works with Legacy + Integration API. But some v2 API endpoints only accept session cookies — if a v2 tool fails with an API key, try username/password auth.
-- **tool_batch parallelism**: `tool_batch` executes tools concurrently, so operations that depend on each other's results (e.g., create network → assign device to that network) need separate calls.
+- **Self-signed certs**: Most UniFi controllers use self-signed TLS; set `UNIFI_VERIFY_SSL=false` or requests fail silently.
+- **Session re-login thundering herd**: The client uses single-flight re-login so parallel batch calls do not hit the login endpoint simultaneously.
+- **API key vs session auth scope**: API key auth covers Legacy and Integration APIs, but some v2 endpoints require session cookies. If a v2 tool fails with an API key, verify with username/password auth.
+- **`tool_batch` parallelism**: `tool_batch` runs tools concurrently, so dependent operations (e.g., create network then assign device) require separate calls.

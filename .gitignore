@@ -19,7 +19,8 @@ coverage.txt
 # IDE / Agent
 .idea/
 .vscode/
-.claude/
+.claude/*
+!.claude/skills/
 *.swp
 *.swo
 *~

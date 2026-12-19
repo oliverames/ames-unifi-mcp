@@ -8,6 +8,7 @@ Go-based MCP server for UniFi Network controller management, distributed via npm
 |------|---------|
 | Build | `make build` |
 | Build all platforms | `make build-all` (darwin/linux x arm64/amd64 -> `dist/`) |
+| MCPB bundle | `make mcpb` (runs `build-all`, then packs the bundle; used by `docs/RELEASING.md`) |
 | Test | `make test` (`go test -race -cover ./...`) |
 | Lint | `make lint` (`golangci-lint run ./...`) |
 | Clean | `make clean` |
@@ -24,6 +25,7 @@ Go-based MCP server for UniFi Network controller management, distributed via npm
 
 ## Gotchas
 
+- **Missing tool**: Tools register only when the controller firmware supports them, so if a tool isn't in `tool_index`, the controller firmware may be too old.
 - **Self-signed certs**: Most UniFi controllers use self-signed TLS; set `UNIFI_VERIFY_SSL=false` or requests fail silently.
 - **Session re-login thundering herd**: The client uses single-flight re-login so parallel batch calls do not hit the login endpoint simultaneously.
 - **API key vs session auth scope**: API key auth covers Legacy and Integration APIs, but some v2 endpoints require session cookies. If a v2 tool fails with an API key, verify with username/password auth.

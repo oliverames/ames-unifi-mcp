@@ -35,3 +35,5 @@ Thumbs.db
 
 # Docker
 docker-compose.override.yml
+!.claude/settings.json
+!.claude/hooks/

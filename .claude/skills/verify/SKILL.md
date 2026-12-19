@@ -7,6 +7,8 @@ description: Run targeted local verification for ames-unifi-mcp changes. Use bef
 
 Run the full local verification pass before committing or tagging a release.
 
+`bash scripts/check.sh` is the pre-PR gate: it runs the CI checks that work offline, and the cloud Stop hook runs it too.
+
 ## Steps
 
 1. Run race-checked unit tests, linter, and binary build:

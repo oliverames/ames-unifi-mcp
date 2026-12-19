@@ -1,6 +1,6 @@
 ---
 name: verify
-description: Build, lint, test, and smoke-check ames-unifi-mcp before committing.
+description: Run targeted local verification for ames-unifi-mcp changes. Use before committing, when asked to verify or check a change, or before handoff in ames-unifi-mcp (Go MCP server for UniFi, confirm gates and permission profiles).
 ---
 
 # Verify ames-unifi-mcp

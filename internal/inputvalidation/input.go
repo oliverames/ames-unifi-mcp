@@ -59,6 +59,14 @@ func Validate(schema, input json.RawMessage) error {
 	}
 	for key, value := range params {
 		field, known := declared.Properties[key]
+		if !known {
+			// encoding/json matches field names in any case, so a handler would read a value that was never checked.
+			for name := range declared.Properties {
+				if strings.EqualFold(key, name) {
+					return fmt.Errorf("unknown field %q; use %q", key, name)
+				}
+			}
+		}
 		if !known || field.Type != "string" {
 			continue
 		}

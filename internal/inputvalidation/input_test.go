@@ -28,3 +28,12 @@ func TestOnlyDeclaredRoutingStringsAreConstrained(t *testing.T) {
 		}
 	}
 }
+
+func TestMiscasedFieldNamesAreRefused(t *testing.T) {
+	schema := []byte(`{"type":"object","properties":{"id":{"type":"string"},"class":{"type":"string","enum":["triggers"]}}}`)
+	for _, input := range []string{`{"ID":"../x"}`, `{"id":"ok","Id":"../x"}`, `{"class":"triggers","cla\u017fs":"other/x"}`} {
+		if err := Validate(schema, []byte(input)); err == nil {
+			t.Errorf("accepted %s", input)
+		}
+	}
+}

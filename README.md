@@ -11,8 +11,8 @@
 <p align="center">
   <code>310 tools</code> &nbsp;&bull;&nbsp;
   <code>16 categories</code> &nbsp;&bull;&nbsp;
-  <code>3 API layers</code> &nbsp;&bull;&nbsp;
-  <code>Network 5.x &ndash; 10.x</code>
+  <code>4 API layers</code> &nbsp;&bull;&nbsp;
+  <code>Network 5.x to 10.x</code>
 </p>
 
 <p align="center">
@@ -33,13 +33,13 @@
 
 ---
 
-A Go-based MCP server that gives AI assistants deep, safe access to UniFi Network controllers. Built for UniFi OS devices (Dream Machine, Cloud Gateway) and the `unifi.ui.com` cloud interface.
+UniFi MCP Server lets an AI assistant look after a Ubiquiti UniFi network for you, so you can ask how it's doing or restart an access point in plain language. It's a Model Context Protocol (MCP) server written in Go, built for UniFi OS devices (Dream Machine, Cloud Gateway) and the `unifi.ui.com` cloud interface.
 
 ## Why This Exists
 
-Managing a UniFi network through natural language means your AI assistant needs to understand every corner of the controller API. This server exposes **310 tools** spanning the complete API surface &mdash; from basic device listing to zone-based firewall policy ordering, from hotspot voucher generation to MC-LAG domain management.
+For an assistant to manage a UniFi network in plain language, it has to reach every corner of the controller API. This server has **310 tools**, from basic device listing to zone-based firewall policy ordering, hotspot voucher generation and MC-LAG domain management.
 
-Every mutating operation passes through a **confirm gate** that returns a dry-run preview before execution. The assistant sees exactly what will change and asks you before proceeding.
+Every tool that changes something passes through a **confirm gate**: without `confirm: true` it only returns a dry-run preview, so you can see what would change before you approve it.
 
 ## Quick Start
 
@@ -49,9 +49,15 @@ For Claude Desktop and other MCPB-compatible clients, download the local bundle 
 
 [Download `ames-unifi-mcp-1.0.10.mcpb`](https://github.com/oliverames/ames-unifi-mcp/releases/download/v1.0.10/ames-unifi-mcp-1.0.10.mcpb)
 
-The bundle includes the UniFi favicon, production runtime binaries for macOS and Linux, and setup prompts for host, authentication, site, SSL, tool mode, and permission profile.
+The bundle includes an icon, production runtime binaries for macOS and Linux, and setup prompts for host, authentication, site, SSL, tool mode, and permission profile.
 
-Add to your MCP client configuration:
+For other MCP clients on macOS or Linux, install the npm package:
+
+```bash
+npm install -g ames-unifi-mcp
+```
+
+Then add it to your MCP client configuration:
 
 ```json
 {
@@ -137,7 +143,7 @@ If a tool isn't in the index, the controller firmware is too old to support it.
 <tr>
 <td width="50%" valign="top">
 
-**Devices** &mdash; 63 tools
+**Devices**: 63 tools
 ```
 device_list          device_restart
 device_get           device_adopt
@@ -152,7 +158,7 @@ switching_stack_*    switching_lag_*
 switching_mclag_*    cloud_device_list
 ```
 
-**Clients** &mdash; 16 tools
+**Clients**: 16 tools
 ```
 client_list_active   client_block/unblock
 client_get           client_reconnect
@@ -161,7 +167,7 @@ client_rename        client_update
 client_list_v2       client_action
 ```
 
-**Networks** &mdash; 39 tools
+**Networks**: 39 tools
 ```
 network_list           network_create
 network_get            network_update
@@ -171,14 +177,14 @@ system_radius_profiles_v2
 dns_policy_*           system_portprofile_*
 ```
 
-**Wireless (WLAN + WiFi)** &mdash; 14 tools
+**Wireless (WLAN + WiFi)**: 14 tools
 ```
 wlan_list       wlan_create/update/delete
 wlan_enable     wlan_disable
 wifi_broadcast_list/get/create/update/delete
 ```
 
-**Firewall** &mdash; 30 tools
+**Firewall**: 30 tools
 ```
 firewall_rule_*      (legacy CRUD)
 firewall_group_*     (address/port groups)
@@ -187,19 +193,19 @@ firewall_policy_*    (ZBF policies + ordering)
 acl_rule_*            acl_rule_ordering_*
 ```
 
-**QoS** &mdash; 10 tools
+**QoS**: 10 tools
 ```
 traffic_matching_list_*  (10.0+)
 ```
 
-**Routing** &mdash; 10 tools
+**Routing**: 10 tools
 ```
 traffic_rule_*           (v2 API rules)
 traffic_route_*          (v2 API routes)
 system_static_route_*
 ```
 
-**VPN** &mdash; 10 tools
+**VPN**: 10 tools
 ```
 vpn_server_list/get/create/update/delete
 vpn_tunnel_list/get/create/update/delete
@@ -208,7 +214,7 @@ vpn_tunnel_list/get/create/update/delete
 </td>
 <td width="50%" valign="top">
 
-**Stats** &mdash; 20 tools
+**Stats**: 20 tools
 ```
 stats_site_health    stats_sysinfo
 stats_dashboard      stats_report
@@ -216,21 +222,21 @@ stats_speedtest_*    stats_ips_events
 stats_rogueap        stats_spectrumscan
 ```
 
-**DPI** &mdash; 11 tools
+**DPI**: 11 tools
 ```
 stats_dpi_site       stats_dpi_client
 stats_dpi_apps       stats_dpi_categories
 misc_dpigroup_*
 ```
 
-**Events** &mdash; 8 tools
+**Events**: 8 tools
 ```
 event_list           alarm_list
 alarm_count          alarm_archive
 alarm_archive_all
 ```
 
-**Hotspot** &mdash; 27 tools
+**Hotspot**: 27 tools
 ```
 hotspot_authorize/unauthorize_guest
 hotspot_create_voucher  hotspot_extend
@@ -239,7 +245,7 @@ hotspot_config          hotspot_packages
 misc_hotspotop_*        hotspot_2_0_package_*
 ```
 
-**System** &mdash; 27 tools
+**System**: 27 tools
 ```
 system_reboot/poweroff  system_settings
 system_firmware_*       admin_site_*
@@ -247,19 +253,19 @@ admin_invite/revoke     cloud_host_list/get
 cloud_site_list         cloud_sdwan_*
 ```
 
-**Settings** &mdash; 19 tools
+**Settings**: 19 tools
 ```
 system_setting_*     system_led_toggle
 system_ips_update    misc_scheduletask_*
 misc_cnt_resource
 ```
 
-**Backup** &mdash; 5 tools
+**Backup**: 5 tools
 ```
 system_backup_*      backup_restore
 ```
 
-**PoE** &mdash; 1 tool
+**PoE**: 1 tool
 ```
 poe_power_cycle
 ```
@@ -270,14 +276,14 @@ poe_power_cycle
 
 ### API Layer Coverage
 
-The server covers all three UniFi API layers:
+The server covers the three UniFi Network API layers and the Cloud Site Manager API:
 
 | API Layer | Path Prefix | Auth | Coverage |
 |-----------|-------------|------|----------|
-| **Legacy API** | `/api/s/{site}/...` | Session cookie | Full &mdash; stat, cmd, rest, set, get, upd, list, cnt, guest, dl |
-| **v2 API** | `/v2/api/site/{site}/...` | Session cookie | Full &mdash; traffic rules, traffic routes, AP groups, system logs |
-| **Integration API** | `/integration/v1/...` | API key or session | Full &mdash; devices, clients, networks, WiFi, firewall, VPN, switching, hotspot, DPI |
-| **Cloud Site Manager** | `api.ui.com/v1/...` | API key | Full &mdash; hosts, sites, devices, ISP metrics, SD-WAN |
+| **Legacy API** | `/api/s/{site}/...` | Session cookie | Full: stat, cmd, rest, set, get, upd, list, cnt, guest, dl |
+| **v2 API** | `/v2/api/site/{site}/...` | Session cookie | Full: traffic rules, traffic routes, AP groups, system logs |
+| **Integration API** | `/integration/v1/...` | API key or session | Full: devices, clients, networks, WiFi, firewall, VPN, switching, hotspot, DPI |
+| **Cloud Site Manager** | `api.ui.com/v1/...` | API key | Full: hosts, sites, devices, ISP metrics, SD-WAN |
 
 ---
 
@@ -285,10 +291,10 @@ The server covers all three UniFi API layers:
 
 | Variable | Required | Default | Description |
 |----------|----------|---------|-------------|
-| `UNIFI_HOST` | * | &mdash; | Controller URL (`https://192.168.1.1`) |
-| `UNIFI_API_KEY` | * | &mdash; | API key (preferred, requires 9.1.105+) |
-| `UNIFI_USERNAME` | * | &mdash; | Username (if no API key) |
-| `UNIFI_PASSWORD` | * | &mdash; | Password (if no API key) |
+| `UNIFI_HOST` | * | none | Controller URL (`https://192.168.1.1`) |
+| `UNIFI_API_KEY` | * | none | API key (preferred, requires 9.1.105+) |
+| `UNIFI_USERNAME` | * | none | Username (if no API key) |
+| `UNIFI_PASSWORD` | * | none | Password (if no API key) |
 | `UNIFI_HOST_OP_REF` | No | empty | Caller-owned 1Password reference for the controller URL |
 | `UNIFI_API_KEY_OP_REF` | No | empty | Caller-owned 1Password reference for the API key |
 | `UNIFI_USERNAME_OP_REF` | No | empty | Caller-owned 1Password reference for the username |
@@ -314,9 +320,9 @@ Plaintext environment variables take priority. The server calls `op read` only w
 
 ### Authentication Methods
 
-**API Key** (recommended) &mdash; Generate at Settings &rarr; Control Plane &rarr; Integrations. Supports both legacy and Integration API endpoints. No session management overhead.
+**API Key** (recommended): generate at Settings &rarr; Control Plane &rarr; Integrations. Supports both legacy and Integration API endpoints. No session management overhead.
 
-**Username/Password** &mdash; Uses session cookies with automatic re-login on expiry. The server includes a single-flight re-login mechanism that prevents thundering-herd issues when batch operations encounter session timeouts simultaneously.
+**Username/Password**: uses session cookies with automatic re-login on expiry. The server includes a single-flight re-login mechanism that prevents thundering-herd issues when batch operations encounter session timeouts simultaneously.
 
 ### Error reporting
 
@@ -365,9 +371,9 @@ internal/
 
 **Lazy mode by default.** An LLM calling 310 tools directly wastes context and confuses tool selection. The 3-meta-tool pattern lets the assistant discover tools on demand, typically using < 200 tokens of context for the tool definitions.
 
-**Confirm gate on all mutations.** Rather than relying on the MCP client to prevent unintended actions, every mutating tool returns a preview by default. The `confirm: true` parameter is an explicit opt-in. This is baked into the tool schema &mdash; the LLM sees it as a required step, not an optional flag.
+**Confirm gate on all mutations.** Rather than relying on the MCP client to prevent unintended actions, every mutating tool returns a preview by default. The `confirm: true` parameter is an explicit opt-in. This is baked into the tool schema, so the LLM sees it as a required step, not an optional flag.
 
-**Version gating at registration.** Tools for newer API features aren't hidden or errored &mdash; they simply don't register if the controller is too old. The tool index only shows what's actually available.
+**Version gating at registration.** Tools for newer API features aren't hidden or errored. They simply don't register if the controller is too old. The tool index only shows what's actually available.
 
 **Permission gating with visibility.** Denied tools appear in the index with a `[PERMISSION DENIED]` suffix. This lets the assistant explain to the user why something isn't available, rather than returning a cryptic "unknown tool" error.
 
@@ -429,15 +435,15 @@ Here's what natural-language network management looks like:
 ```
 → device_list_basic
 ← 12 devices. Filtering by upgrade_available...
-  - Lobby AP (U6-Pro) — current: 6.6.55, available: 7.0.83
-  - Garage AP (U6-Lite) — current: 6.6.55, available: 7.0.83
+  - Lobby AP (U6-Pro), current: 6.6.55, available: 7.0.83
+  - Garage AP (U6-Lite), current: 6.6.55, available: 7.0.83
 ```
 
 ---
 
 ## License
 
-MIT &mdash; Not affiliated with Ubiquiti Inc.
+[MIT](LICENSE). Not affiliated with Ubiquiti Inc.
 
 ---
 

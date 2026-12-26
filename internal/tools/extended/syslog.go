@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/url"
 
 	"github.com/oliverames/ames-unifi-mcp/internal/client"
 	"github.com/oliverames/ames-unifi-mcp/internal/permissions"
@@ -60,7 +61,7 @@ func BuildSyslogTools(c *client.Client) []*core.BaseTool {
 				if err := json.Unmarshal(input, &p); err != nil {
 					return nil, fmt.Errorf("parsing input: %w", err)
 				}
-				return c.Do(ctx, "GET", "v2/api/fingerprint_devices/"+p.Source, nil)
+				return c.Do(ctx, "GET", "v2/api/fingerprint_devices/"+url.PathEscape(p.Source), nil)
 			},
 		},
 	}

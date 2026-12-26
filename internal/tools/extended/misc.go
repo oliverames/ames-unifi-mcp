@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/url"
 	"strings"
 
 	"github.com/oliverames/ames-unifi-mcp/internal/client"
@@ -344,7 +345,7 @@ func BuildMiscTools(c *client.Client) []*core.BaseTool {
 				if err := json.Unmarshal(input, &p); err != nil {
 					return nil, fmt.Errorf("parsing input: %w", err)
 				}
-				path := sp() + "/cnt/" + p.Resource
+				path := sp() + "/cnt/" + url.PathEscape(p.Resource)
 				if p.Filter != "" {
 					path += "?" + p.Filter
 				}

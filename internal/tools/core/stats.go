@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/url"
 	"strings"
 
 	"github.com/oliverames/ames-unifi-mcp/internal/client"
@@ -44,7 +45,7 @@ func BuildStatsTools(c *client.Client) []*BaseTool {
 				}
 				path := sp() + "/stat/dashboard"
 				if p.Scale != "" {
-					path += "?scale=" + p.Scale
+					path += "?scale=" + url.QueryEscape(p.Scale)
 				}
 				return c.Do(ctx, "GET", path, nil)
 			},

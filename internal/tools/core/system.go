@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/url"
 	"strings"
 
 	"github.com/oliverames/ames-unifi-mcp/internal/client"
@@ -143,7 +144,7 @@ func BuildSystemTools(c *client.Client) []*BaseTool {
 				if err := json.Unmarshal(input, &p); err != nil {
 					return nil, fmt.Errorf("parsing input: %w", err)
 				}
-				return c.Do(ctx, "POST", sp()+"/set/setting/"+p.Key, p.Config)
+				return c.Do(ctx, "POST", sp()+"/set/setting/"+url.PathEscape(p.Key), p.Config)
 			},
 		},
 		{
@@ -160,7 +161,7 @@ func BuildSystemTools(c *client.Client) []*BaseTool {
 				if err := json.Unmarshal(input, &p); err != nil {
 					return nil, fmt.Errorf("parsing input: %w", err)
 				}
-				return c.Do(ctx, "PUT", sp()+"/set/setting/"+p.Key+"/"+p.ID, p.Config)
+				return c.Do(ctx, "PUT", sp()+"/set/setting/"+url.PathEscape(p.Key)+"/"+p.ID, p.Config)
 			},
 		},
 		{
@@ -348,7 +349,7 @@ func BuildSystemTools(c *client.Client) []*BaseTool {
 				if err := json.Unmarshal(input, &p); err != nil {
 					return nil, fmt.Errorf("parsing input: %w", err)
 				}
-				return c.Do(ctx, "GET", sp()+"/get/setting/"+p.Key, nil)
+				return c.Do(ctx, "GET", sp()+"/get/setting/"+url.PathEscape(p.Key), nil)
 			},
 		},
 		{

@@ -5,11 +5,31 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/url"
 
 	"github.com/oliverames/ames-unifi-mcp/internal/client"
 	"github.com/oliverames/ames-unifi-mcp/internal/permissions"
 	"github.com/oliverames/ames-unifi-mcp/internal/tools/core"
 )
+
+func withQuery(base string, q url.Values) string {
+	encoded := q.Encode()
+	if encoded == "" {
+		return base
+	}
+	return base + "?" + encoded
+}
+
+func pagedURL(base, pageSize, nextToken string) string {
+	q := url.Values{}
+	if pageSize != "" {
+		q.Set("pageSize", pageSize)
+	}
+	if nextToken != "" {
+		q.Set("nextToken", nextToken)
+	}
+	return withQuery(base, q)
+}
 
 func BuildCloudTools(c *client.Client) []*core.BaseTool {
 	baseURL := "https://api.ui.com"
@@ -35,16 +55,7 @@ func BuildCloudTools(c *client.Client) []*core.BaseTool {
 				if err := json.Unmarshal(input, &p); err != nil {
 					return nil, fmt.Errorf("parsing input: %w", err)
 				}
-				u := baseURL + "/v1/hosts"
-				sep := "?"
-				if p.PageSize != "" {
-					u += sep + "pageSize=" + p.PageSize
-					sep = "&"
-				}
-				if p.NextToken != "" {
-					u += sep + "nextToken=" + p.NextToken
-				}
-				return c.DoRaw(ctx, http.MethodGet, u, nil)
+				return c.DoRaw(ctx, http.MethodGet, pagedURL(baseURL+"/v1/hosts", p.PageSize, p.NextToken), nil)
 			},
 		},
 		{
@@ -73,16 +84,7 @@ func BuildCloudTools(c *client.Client) []*core.BaseTool {
 				if err := json.Unmarshal(input, &p); err != nil {
 					return nil, fmt.Errorf("parsing input: %w", err)
 				}
-				u := baseURL + "/v1/sites"
-				sep := "?"
-				if p.PageSize != "" {
-					u += sep + "pageSize=" + p.PageSize
-					sep = "&"
-				}
-				if p.NextToken != "" {
-					u += sep + "nextToken=" + p.NextToken
-				}
-				return c.DoRaw(ctx, http.MethodGet, u, nil)
+				return c.DoRaw(ctx, http.MethodGet, pagedURL(baseURL+"/v1/sites", p.PageSize, p.NextToken), nil)
 			},
 		},
 		{
@@ -102,16 +104,7 @@ func BuildCloudTools(c *client.Client) []*core.BaseTool {
 				if err := json.Unmarshal(input, &p); err != nil {
 					return nil, fmt.Errorf("parsing input: %w", err)
 				}
-				u := baseURL + "/v1/devices"
-				for i, id := range p.HostIDs {
-					if i == 0 {
-						u += "?"
-					} else {
-						u += "&"
-					}
-					u += "hostIds=" + id
-				}
-				return c.DoRaw(ctx, http.MethodGet, u, nil)
+				return c.DoRaw(ctx, http.MethodGet, withQuery(baseURL+"/v1/devices", url.Values{"hostIds": p.HostIDs}), nil)
 			},
 		},
 		{
@@ -134,11 +127,11 @@ func BuildCloudTools(c *client.Client) []*core.BaseTool {
 				if err := json.Unmarshal(input, &p); err != nil {
 					return nil, fmt.Errorf("parsing input: %w", err)
 				}
-				u := baseURL + "/v1/isp-metrics/" + p.Type
+				q := url.Values{}
 				if p.Duration != "" {
-					u += "?duration=" + p.Duration
+					q.Set("duration", p.Duration)
 				}
-				return c.DoRaw(ctx, http.MethodGet, u, nil)
+				return c.DoRaw(ctx, http.MethodGet, withQuery(baseURL+"/v1/isp-metrics/"+p.Type, q), nil)
 			},
 		},
 		{

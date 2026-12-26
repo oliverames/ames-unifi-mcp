@@ -43,16 +43,37 @@ type LegacyResponse struct {
 	Data json.RawMessage `json:"data"`
 }
 
+// splitTransport keeps certificate checks on for the Cloud API when they are turned off for a
+// self-signed controller, because both receive the API key.
+type splitTransport struct {
+	cloudHost         string
+	cloud, controller http.RoundTripper
+}
+
+func (t *splitTransport) RoundTrip(r *http.Request) (*http.Response, error) {
+	if strings.EqualFold(r.URL.Hostname(), t.cloudHost) {
+		return t.cloud.RoundTrip(r)
+	}
+	return t.controller.RoundTrip(r)
+}
+
 func New(cfg *config.Config) (*Client, error) {
 	jar, err := cookiejar.New(nil)
 	if err != nil {
 		return nil, fmt.Errorf("creating cookie jar: %w", err)
 	}
 
-	transport := &http.Transport{
-		TLSClientConfig: &tls.Config{
-			InsecureSkipVerify: !cfg.VerifySSL,
-		},
+	var transport http.RoundTripper = &http.Transport{TLSClientConfig: &tls.Config{}}
+	if !cfg.VerifySSL {
+		cloudURL, err := url.Parse(cfg.CloudBaseURL())
+		if err != nil {
+			return nil, fmt.Errorf("parsing cloud API URL: %w", err)
+		}
+		transport = &splitTransport{
+			cloudHost:  cloudURL.Hostname(),
+			cloud:      transport,
+			controller: &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}},
+		}
 	}
 
 	httpClient := &http.Client{

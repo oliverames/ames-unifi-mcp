@@ -294,7 +294,7 @@ The server covers all three UniFi API layers:
 | `UNIFI_USERNAME_OP_REF` | No | empty | Caller-owned 1Password reference for the username |
 | `UNIFI_PASSWORD_OP_REF` | No | empty | Caller-owned 1Password reference for the password |
 | `UNIFI_SITE` | No | `default` | Site name |
-| `UNIFI_VERIFY_SSL` | No | `true` | `false` for self-signed certs |
+| `UNIFI_VERIFY_SSL` | No | `true` | `false` for a self-signed controller. The Cloud API is always checked |
 | `UNIFI_TOOL_MODE` | No | `lazy` | `lazy` (3 meta-tools) or `eager` (all 310 tools) |
 | `UNIFI_PERMISSION_PROFILE` | No | `standard` | `read-only`, `standard`, or `admin` |
 | `SENTRY_DSN` | No | empty | Optional Sentry DSN. When set, panics in tool handlers are reported with only the tool name and panic type. See [Error reporting](#error-reporting) |

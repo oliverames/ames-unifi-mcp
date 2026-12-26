@@ -347,7 +347,11 @@ func BuildMiscTools(c *client.Client) []*core.BaseTool {
 				}
 				path := sp() + "/cnt/" + url.PathEscape(p.Resource)
 				if p.Filter != "" {
-					path += "?" + p.Filter
+					q, err := url.ParseQuery(p.Filter)
+					if err != nil {
+						return nil, fmt.Errorf("parsing filter: %w", err)
+					}
+					path = withQuery(path, q)
 				}
 				return c.Do(ctx, "GET", path, nil)
 			},

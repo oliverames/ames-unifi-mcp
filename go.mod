@@ -4,10 +4,13 @@ go 1.26.12
 
 require (
 	github.com/getsentry/sentry-go v0.50.0
-	github.com/mark3labs/mcp-go v1.7.0
+	github.com/mark3labs/mcp-go v1.10.0
 )
 
-require golang.org/x/sys v0.47.0 // indirect
+require (
+	golang.org/x/sys v0.47.0 // indirect
+	golang.org/x/time v0.14.0 // indirect
+)
 
 require (
 	github.com/google/jsonschema-go v0.4.2 // indirect
